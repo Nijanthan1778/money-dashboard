@@ -1,11 +1,12 @@
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "../db.ts";
 import { rupeesToPaise } from "./bank.ts";
 import { importFiles } from "./index.ts";
 
-// These tests load the two real files into an empty in-memory database.
 const dataDir = fileURLToPath(new URL("../../../data", import.meta.url));
 
 let db: Db;
@@ -15,6 +16,7 @@ beforeEach(() => {
 
 const allRows = () => db.prepare("SELECT * FROM transactions ORDER BY id").all();
 
+// These tests load the two real files into an empty in-memory database.
 describe("importing the real files", () => {
   it("stores every transaction once", () => {
     const result = importFiles(db, dataDir);
@@ -63,5 +65,42 @@ describe("importing the real files", () => {
     const before = allRows();
     expect(importFiles(db, dataDir)).toMatchObject({ inserted: 0, repaired: 0 });
     expect(allRows()).toEqual(before);
+  });
+});
+
+describe("importing rows with a repeated or missing Ref No", () => {
+  const SALARY = '01/12/2025,01/12/2025,SALARY,100,,"1,000.00","1,000.00"';
+
+  function importBankRows(...rows: string[]) {
+    const dir = mkdtempSync(join(tmpdir(), "money-dashboard-"));
+    try {
+      const header = "Txn Date,Value Date,Description,Ref No,Debit,Credit,Balance";
+      writeFileSync(join(dir, "bank-account.csv"), [header, ...rows].join("\n"));
+      writeFileSync(join(dir, "credit-card.json"), '{"transactions": []}');
+      return importFiles(db, dir);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  }
+
+  it("ignores an identical row", () => {
+    expect(importBankRows(SALARY, SALARY)).toMatchObject({
+      inserted: 1,
+      duplicates: 1,
+      skipped: [],
+    });
+  });
+
+  it("reports a different transaction that uses the same Ref No", () => {
+    const result = importBankRows(SALARY, "02/12/2025,02/12/2025,SHOP,100,50.00,,950.00");
+    expect(result).toMatchObject({ inserted: 1, duplicates: 0 });
+    expect(result.skipped).toHaveLength(1);
+    expect(result.skipped[0]!.row).toContain("SHOP");
+  });
+
+  it("reports rows without a Ref No", () => {
+    const result = importBankRows(SALARY, "02/12/2025,02/12/2025,SHOP,,50.00,,950.00");
+    expect(result).toMatchObject({ inserted: 1, duplicates: 0 });
+    expect(result.skipped).toHaveLength(1);
   });
 });

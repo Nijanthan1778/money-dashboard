@@ -1,4 +1,5 @@
 import { parse } from "csv-parse/sync";
+import { isRealDate } from "./dates.ts";
 import type { ParseResult } from "./types.ts";
 
 type BankRow = Record<
@@ -17,9 +18,7 @@ export function toIsoDate(text: string): string | null {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
   if (!match) return null;
   const iso = `${match[3]}-${match[2]}-${match[1]}`;
-  const date = new Date(`${iso}T00:00:00Z`);
-  // JavaScript rolls 31 Feb over to 3 March, so check that the date survived.
-  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
+  return isRealDate(iso) ? iso : null;
 }
 
 /** The signed amount written on the row, or null if it is missing or unreadable. */
@@ -62,7 +61,14 @@ export function parseBank(csv: string): ParseResult {
       if (balance === null || balanceBefore === null) {
         return skip(`unreadable amount: debit "${row.Debit}", credit "${row.Credit}"`);
       }
-      amountPaise = balance - balanceBefore;
+      const change = balance - balanceBefore;
+      const debitOnly = row.Debit !== "" && row.Credit === "";
+      const creditOnly = row.Credit !== "" && row.Debit === "";
+      // Trust the balance only if it moved the way the filled column says it should.
+      if (!(debitOnly && change < 0) && !(creditOnly && change > 0)) {
+        return skip(`amount columns do not match the balance: debit "${row.Debit}", credit "${row.Credit}"`);
+      }
+      amountPaise = change;
       repairs.push(`Amount "${row.Debit || row.Credit}" is unreadable, worked out from the balance`);
     }
 

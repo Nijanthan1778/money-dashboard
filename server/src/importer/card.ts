@@ -1,11 +1,12 @@
+import { isRealDate } from "./dates.ts";
 import type { ParseResult } from "./types.ts";
 
 type CardFile = {
   transactions: Array<{
     id: string;
-    posted_at: string;
+    posted_at: string | null;
     merchant: string;
-    amount_minor: number;
+    amount_minor: number | null;
     type: "charge" | "refund" | "payment" | "fee";
     label: string | null;
   }>;
@@ -13,19 +14,36 @@ type CardFile = {
 
 export function parseCard(json: string): ParseResult {
   const file = JSON.parse(json) as CardFile;
-  return {
-    skipped: [],
-    transactions: file.transactions.map((t) => ({
+  const result: ParseResult = { transactions: [], skipped: [] };
+
+  for (const t of file.transactions) {
+    // This file has no balance to work a missing amount out from, so report it.
+    if (t.amount_minor === null || !Number.isInteger(t.amount_minor)) {
+      const reason = `amount is not a whole number: ${t.amount_minor}`;
+      result.skipped.push({ source: "card", row: t.id, reason });
+      continue;
+    }
+
+    // Every timestamp is already in Indian time (+05:30), so the first ten
+    // characters are the local date. Converting to UTC could change the day.
+    const date = t.posted_at?.slice(0, 10) ?? "";
+    if (!isRealDate(date)) {
+      const reason = `invalid date "${t.posted_at}"`;
+      result.skipped.push({ source: "card", row: t.id, reason });
+      continue;
+    }
+
+    result.transactions.push({
       source: "card",
       sourceId: t.id,
-      // Every timestamp is already in Indian time (+05:30), so the first ten
-      // characters are the local date. Converting to UTC could change the day.
-      date: t.posted_at.slice(0, 10),
+      date,
       description: t.merchant,
       // The card file counts what is owed: a charge is positive. We store the
       // opposite, so money out is negative in both sources.
       amountPaise: -t.amount_minor,
       repairNote: null,
-    })),
-  };
+    });
+  }
+
+  return result;
 }

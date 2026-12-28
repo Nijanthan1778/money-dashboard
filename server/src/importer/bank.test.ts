@@ -51,6 +51,19 @@ describe("parseBank", () => {
     expect(transactions.map((t) => t.repairNote !== null)).toEqual([false, true, true]);
   });
 
+  it.each([
+    ["debit, but the balance went up", "--,,600.00"],
+    ["credit, but the balance went down", ",--,405.00"],
+    ["no amount in either column", ",,405.00"],
+  ])("does not guess when the row contradicts itself: %s", (_case, amounts) => {
+    const { transactions, skipped } = parseRows(
+      "01/12/2025,01/12/2025,FIRST,1,10.00,,500.00",
+      `02/12/2025,02/12/2025,BAD,2,${amounts}`,
+    );
+    expect(transactions.map((t) => t.description)).toEqual(["FIRST"]);
+    expect(skipped).toHaveLength(1);
+  });
+
   it("skips and reports a row it cannot repair", () => {
     const { transactions, skipped } = parseRows("01/12/2025,01/12/2025,FIRST,1,--,,500.00");
     expect(transactions).toEqual([]);

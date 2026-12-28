@@ -29,6 +29,10 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
      VALUES (@source, @sourceId, @date, @description, @amountPaise, 'Other', @repairNote, @importId)
      ON CONFLICT (source, source_id) DO NOTHING`,
   );
+  const findStored = db.prepare(
+    `SELECT date, description, amount_paise AS amountPaise
+     FROM transactions WHERE source = ? AND source_id = ?`,
+  );
   const finishImport = db.prepare(
     "UPDATE imports SET inserted = ?, skipped = ?, repaired = ? WHERE id = ?",
   );
@@ -37,12 +41,29 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
     const importId = startImport.run(new Date().toISOString()).lastInsertRowid;
     let inserted = 0;
     let repaired = 0;
+    let duplicates = 0;
     for (const t of transactions) {
+      const notStored = (reason: string) =>
+        skipped.push({ source: t.source, row: `"${t.description}" on ${t.date}`, reason });
+
+      if (!t.sourceId) {
+        notStored("it has no ID");
+        continue;
+      }
       const { changes } = insert.run({ ...t, importId });
       inserted += changes;
       if (t.repairNote) repaired += changes;
+      if (changes === 1) continue;
+
+      // The ID is already stored. It is only a duplicate if the rest matches too.
+      const stored = findStored.get(t.source, t.sourceId) as typeof t;
+      const isDuplicate =
+        stored.date === t.date &&
+        stored.description === t.description &&
+        stored.amountPaise === t.amountPaise;
+      if (isDuplicate) duplicates++;
+      else notStored(`ID ${t.sourceId} already belongs to a different transaction`);
     }
-    const duplicates = transactions.length - inserted;
     finishImport.run(inserted, duplicates + skipped.length, repaired, importId);
     return { inserted, repaired, duplicates, skipped };
   })();
