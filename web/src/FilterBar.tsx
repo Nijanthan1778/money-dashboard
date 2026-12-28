@@ -11,6 +11,7 @@ import {
 } from "@tabler/icons-react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import type { Control, Filters } from "./api";
+import { CategoryMenu } from "./CategoryMenu";
 import { formatMonth } from "./format";
 
 type Props = {
@@ -55,13 +56,13 @@ type AccountFilterProps = {
 
 function AccountFilter({ account, isBlocked, onChange }: AccountFilterProps) {
   return (
-    <Menu position="bottom-start" width={220} shadow="lg">
+    <Menu position="bottom-start" width={230} shadow="lg">
       <Menu.Target>
         <FilterButton
           label="Account"
           value={ACCOUNTS[account].name}
           icon={ACCOUNTS[account].icon}
-          className="filter blue"
+          isApplied={account !== ""}
           inert={isBlocked}
         />
       </Menu.Target>
@@ -74,7 +75,7 @@ function AccountFilter({ account, isBlocked, onChange }: AccountFilterProps) {
             <Menu.RadioItem
               key={value}
               value={value}
-              rightSection={<Icon size={16} color="var(--text-soft)" aria-hidden />}
+              rightSection={<Icon size={16} color="var(--text-muted)" aria-hidden />}
               closeMenuOnClick
             >
               {name}
@@ -130,7 +131,7 @@ function PeriodFilter({ from, to, months, isBlocked, onChange }: PeriodFilterPro
           label="Period"
           value={periodName(from, to)}
           icon={IconCalendarMonth}
-          className="filter orange"
+          isApplied={from !== ""}
           inert={isBlocked}
           onClick={() => setOpen(!isOpen)}
         />
@@ -148,7 +149,7 @@ function PeriodFilter({ from, to, months, isBlocked, onChange }: PeriodFilterPro
         <div className="period-foot">
           <span>{start ? "Now pick the last month" : "Pick the first month"}</span>
           <button
-            className="link"
+            className="button light small"
             onClick={() => {
               onChange("", "");
               setOpen(false);
@@ -171,26 +172,15 @@ type CategoryFilterProps = {
 
 export function CategoryFilter({ category, categories, isBlocked, onChange }: CategoryFilterProps) {
   return (
-    <Menu position="bottom-start" width={220} shadow="lg">
-      <Menu.Target>
-        <FilterButton
-          label="Category"
-          value={category || "All categories"}
-          icon={IconTag}
-          className="filter green"
-          inert={isBlocked}
-        />
-      </Menu.Target>
-      <Menu.Dropdown className="category-list">
-        <Menu.RadioGroup value={category} onChange={onChange}>
-          {["", ...categories].map((name) => (
-            <Menu.RadioItem key={name} value={name} closeMenuOnClick>
-              {name || "All categories"}
-            </Menu.RadioItem>
-          ))}
-        </Menu.RadioGroup>
-      </Menu.Dropdown>
-    </Menu>
+    <CategoryMenu value={category} options={["", ...categories]} onChange={onChange}>
+      <FilterButton
+        label="Category"
+        value={category || "All categories"}
+        icon={IconTag}
+        isApplied={category !== ""}
+        inert={isBlocked}
+      />
+    </CategoryMenu>
   );
 }
 
@@ -204,16 +194,17 @@ type FilterButtonProps = ComponentProps<"button"> & {
   label: string;
   value: string;
   icon: TablerIcon;
+  isApplied: boolean;
 };
 
 /** Mantine adds the click and screen reader props, so the rest go on the button. */
-function FilterButton({ label, value, icon: Icon, ...rest }: FilterButtonProps) {
+function FilterButton({ label, value, icon: Icon, isApplied, ...rest }: FilterButtonProps) {
   return (
-    <button {...rest} type="button">
+    <button {...rest} type="button" className="pill" data-applied={isApplied || undefined}>
       <Icon size={16} aria-hidden />
       <span>{label}:</span>
-      <span className="filter-value">{value}</span>
-      <IconChevronDown size={16} className="filter-arrow" aria-hidden />
+      <span className="pill-value">{value}</span>
+      <IconChevronDown size={16} className="pill-arrow" aria-hidden />
     </button>
   );
 }

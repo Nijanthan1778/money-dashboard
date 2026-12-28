@@ -1,6 +1,6 @@
 import { Pagination, Select } from "@mantine/core";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { IconCaretDownFilled } from "@tabler/icons-react";
+import { IconCaretDownFilled, IconChevronDown } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import {
   fetchTransactions,
@@ -11,6 +11,7 @@ import {
   type Transaction,
   type TransactionPage,
 } from "./api";
+import { CategoryMenu } from "./CategoryMenu";
 import { ErrorMessage } from "./ErrorMessage";
 import { formatDate, formatPaise } from "./format";
 import { RowSkeletons, SLOW_MS } from "./Skeletons";
@@ -28,6 +29,7 @@ type Props = {
   onListChange: (list: ListQuery, control: Control) => void;
   onLoadingChange: (isLoading: boolean) => void;
   onRefresh: () => void;
+  onCategorySaved: (category: string) => void;
 };
 
 export function TransactionTable({
@@ -40,6 +42,7 @@ export function TransactionTable({
   onListChange,
   onLoadingChange,
   onRefresh,
+  onCategorySaved,
 }: Props) {
   const [data, setData] = useState<TransactionPage | null>(null);
   const [isSlow, setIsSlow] = useState(false);
@@ -79,22 +82,16 @@ export function TransactionTable({
     tableBox.current?.scrollTo(0, 0);
   }, [filters, list]);
 
-  function showRow(changed: Transaction) {
-    setData(
-      (page) => page && { ...page, rows: page.rows.map((r) => (r.id === changed.id ? changed : r)) },
-    );
-  }
-
   async function correct(row: Transaction, category: string) {
     setSaveError("");
-    onUse(`row-${row.id}`);
+    onUse("row");
     onLoadingChange(true);
-    showRow({ ...row, category }); // show the choice at once, before the server answers
+    setIsSlow(true); // the skeleton at once, until the new list is here
     try {
       await saveCategory(row.id, category);
-      onRefresh(); // loads the list again, so the page stays busy until that answer
+      onCategorySaved(category); // loads the list again, which ends the skeleton
     } catch (e) {
-      showRow(row);
+      setIsSlow(false); // the old rows come back, with the old category
       onLoadingChange(false);
       setSaveError(`The category was not saved. ${(e as Error).message}`);
     }
@@ -103,12 +100,14 @@ export function TransactionTable({
   const isReady = data !== null && !isSlow;
 
   return (
-    <section className="table-card">
+    <section className="card table-card rise">
       <div className="section-head">
-        <h2>Transactions</h2>
-        <span className="note">
-          <span className="dot" /> Category changed by you
-        </span>
+        <div>
+          <h2>Transactions</h2>
+          <p className="sub">
+            Change a category if it is wrong. <span className="dot" /> marks the ones you changed.
+          </p>
+        </div>
         <SearchBox
           text={list.search}
           isBlocked={isBlocked("search")}
@@ -139,7 +138,7 @@ export function TransactionTable({
                       key={row.id}
                       row={row}
                       categories={categories}
-                      isBlocked={isBlocked(`row-${row.id}`)}
+                      isBlocked={isBlocked("row")}
                       onCorrect={correct}
                     />
                   ))
@@ -206,18 +205,27 @@ function Row({ row, categories, isBlocked, onCorrect }: RowProps) {
         {hasMoreText && <small>{row.description}</small>}
         {row.repairNote && <small>Repaired: {row.repairNote}</small>}
       </td>
-      <td className="account">{row.account === "bank" ? "Bank" : "Card"}</td>
+      <td className="account">
+        <span className="chip" data-account={row.account}>
+          {row.account === "bank" ? "Bank" : "Card"}
+        </span>
+      </td>
       <td className="category">
-        <select
+        <CategoryMenu
           value={row.category}
-          inert={isBlocked}
-          aria-label={`Category of ${name}`}
-          onChange={(e) => onCorrect(row, e.target.value)}
+          options={categories.length > 0 ? categories : [row.category]}
+          onChange={(category) => onCorrect(row, category)}
         >
-          {(categories.length > 0 ? categories : [row.category]).map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
+          <button
+            type="button"
+            className="category-button"
+            inert={isBlocked}
+            aria-label={`Category of ${name}: ${row.category}`}
+          >
+            <span>{row.category}</span>
+            <IconChevronDown size={16} aria-hidden />
+          </button>
+        </CategoryMenu>
         {row.isCorrected && (
           <span className="dot" role="img" aria-label="Changed by you" title="Changed by you" />
         )}
@@ -264,8 +272,8 @@ function Pager({ total, list, isBlocked, onListChange }: PagerProps) {
       <Pagination
         size={32}
         gap={4}
-        radius={4}
-        color="var(--blue)"
+        radius={10}
+        color="var(--violet)"
         value={page}
         total={Math.ceil(total / pageSize)}
         onChange={(next) => onListChange({ ...list, page: next })}

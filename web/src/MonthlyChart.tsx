@@ -12,6 +12,8 @@ import { ANIMATION_MS, CLICK_AREA } from "./bars";
 import type { MonthTotals } from "./api";
 import { formatMonth, formatMonthShort, formatPaise, formatPaiseShort } from "./format";
 
+const BAR_CORNERS: [number, number, number, number] = [6, 6, 3, 3];
+
 type Props = { months: MonthTotals[]; onOpen: (month: string) => void };
 
 export function MonthlyChart({ months, onOpen }: Props) {
@@ -20,7 +22,8 @@ export function MonthlyChart({ months, onOpen }: Props) {
       <BarChart
         key={JSON.stringify(months)} // new numbers make a new chart, so the bars grow from zero again
         data={months}
-        barGap={2}
+        barGap={3}
+        barCategoryGap="22%"
         margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
       >
         <CartesianGrid vertical={false} stroke="var(--line)" />
@@ -28,18 +31,19 @@ export function MonthlyChart({ months, onOpen }: Props) {
           dataKey="month"
           tickFormatter={formatMonthShort}
           tickLine={false}
-          stroke="var(--text-soft)"
+          axisLine={false}
+          stroke="var(--text-muted)"
           onClick={(tick) => onOpen(tick.value)}
         />
-        <YAxis tickFormatter={formatPaiseShort} tickLine={false} axisLine={false} stroke="var(--text-soft)" />
-        <Tooltip content={MonthDetails} cursor={{ fill: "var(--line)", opacity: 0.5 }} />
+        <YAxis tickFormatter={formatPaiseShort} tickLine={false} axisLine={false} stroke="var(--text-muted)" />
+        <Tooltip content={MonthDetails} cursor={{ fill: "var(--hover)", radius: 12 }} />
         <Bar
           dataKey="incomePaise"
           background={CLICK_AREA}
           onClick={(bar) => onOpen(bar.payload.month)}
           fill="var(--income)"
-          maxBarSize={22}
-          radius={[3, 3, 0, 0]}
+          maxBarSize={26}
+          radius={BAR_CORNERS}
           animationDuration={ANIMATION_MS}
         />
         <Bar
@@ -47,8 +51,8 @@ export function MonthlyChart({ months, onOpen }: Props) {
           background={CLICK_AREA}
           onClick={(bar) => onOpen(bar.payload.month)}
           fill="var(--expense)"
-          maxBarSize={22}
-          radius={[3, 3, 0, 0]}
+          maxBarSize={26}
+          radius={BAR_CORNERS}
           animationDuration={ANIMATION_MS}
         />
       </BarChart>

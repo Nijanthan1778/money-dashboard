@@ -26,8 +26,8 @@ export type Transaction = {
 /** An empty category means all categories. */
 export type ListQuery = { category: string; search: string; page: number; pageSize: number };
 
-/** The parts of the page that ask for new data. Each row has its own category list. */
-export type Control = "account" | "period" | "category" | "search" | "paging" | `row-${number}`;
+/** The parts of the page that ask for new data. "row" is the category list in a table row. */
+export type Control = "account" | "period" | "category" | "search" | "paging" | "row";
 
 export type TransactionPage = { rows: Transaction[]; total: number };
 

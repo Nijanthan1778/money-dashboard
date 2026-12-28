@@ -1,54 +1,129 @@
-import type { Summary } from "./api";
-import { formatPaise } from "./format";
+import {
+  IconArrowDownLeft,
+  IconArrowUpRight,
+  IconScale,
+  IconTrendingUp,
+  type TablerIcon,
+} from "@tabler/icons-react";
+import type { CSSProperties } from "react";
+import type { MonthTotals, Summary } from "./api";
+import { formatMonth, formatPaise } from "./format";
+import { useCountUp } from "./useCountUp";
 
 const transactions = (count: number) => `${count} ${count === 1 ? "transaction" : "transactions"}`;
 
-export function StatusCards({ totals, counts }: Pick<Summary, "totals" | "counts">) {
+type Props = { summary: Summary; trendMonths: MonthTotals[] };
+
+export function StatusCards({ summary, trendMonths }: Props) {
+  const { totals, counts, months } = summary;
+  // The line can show more months than the numbers. Then a dot marks the month of the numbers.
+  const [first] = months;
+  const dotMonth = first && months.length < trendMonths.length ? first.month : "";
+  const dotAt = trendMonths.findIndex((m) => m.month === dotMonth);
+  const trend = { dotAt, dotName: dotMonth && formatMonth(dotMonth) };
+
   return (
     <dl className="cards">
       <Card
+        order={0}
         label="Income"
+        icon={IconArrowDownLeft}
         paise={totals.incomePaise}
         note={transactions(counts.income)}
-        color="var(--income)"
-        icon="M18 6 6 18M6 9v9h9"
+        values={trendMonths.map((m) => m.incomePaise)}
+        {...trend}
       />
       <Card
+        order={1}
         label="Expenses"
+        icon={IconArrowUpRight}
         paise={totals.expensePaise}
         note={transactions(counts.expense)}
-        color="var(--expense)"
-        icon="M6 18 18 6M9 6h9v9"
+        values={trendMonths.map((m) => m.expensePaise)}
+        {...trend}
       />
       <Card
+        order={2}
         label="Net"
+        icon={IconScale}
         paise={totals.incomePaise - totals.expensePaise}
         note="Income minus expenses"
-        color="#289f55"
-        icon="M5 9h14M5 15h14"
+        values={trendMonths.map((m) => m.incomePaise - m.expensePaise)}
+        {...trend}
       />
       <Card
+        order={3}
         label="Investments"
+        icon={IconTrendingUp}
         paise={totals.investmentPaise}
         note={`${transactions(counts.investment)}, not in expenses`}
-        color="#896db3"
-        icon="M4 17l5-6 4 3 7-8M15 6h5v5"
+        values={trendMonths.map((m) => m.investmentPaise)}
+        {...trend}
       />
     </dl>
   );
 }
 
-type CardProps = { label: string; paise: number; note: string; color: string; icon: string };
+type CardProps = {
+  order: number;
+  label: string;
+  icon: TablerIcon;
+  paise: number;
+  note: string;
+  values: number[]; // one for each month
+  dotAt: number; // -1 when there is no dot
+  dotName: string;
+};
 
-function Card({ label, paise, note, color, icon }: CardProps) {
+function Card({ order, label, icon: Icon, paise, note, values, dotAt, dotName }: CardProps) {
+  const shown = useCountUp(paise);
   return (
-    <div className="card">
-      <dt>{label}</dt>
-      <dd className="card-amount">{formatPaise(paise)}</dd>
-      <dd className="card-note">{note}</dd>
-      <svg viewBox="0 0 24 24" stroke={color} aria-hidden="true">
-        <path d={icon} />
-      </svg>
+    <div className="card stat rise" style={{ "--order": order } as CSSProperties}>
+      <dt>
+        <Icon size={16} aria-hidden />
+        {label}
+        {dotName && <span className="dot-name">{dotName}</span>}
+      </dt>
+      {/* A screen reader gets the real amount, not every number on the way to it. */}
+      <dd className="stat-amount">
+        <span aria-hidden>{formatPaise(shown)}</span>
+        <span className="hidden-text">{formatPaise(paise)}</span>
+      </dd>
+      <dd className="stat-note">{note}</dd>
+      <dd className="trend" aria-hidden>
+        <TrendLine values={values} dotAt={dotAt} />
+      </dd>
     </div>
+  );
+}
+
+const WIDTH = 200;
+const HEIGHT = 36;
+
+/** One point for each month. One month alone has no trend. */
+function TrendLine({ values, dotAt }: { values: number[]; dotAt: number }) {
+  if (values.length < 2) return null;
+  const lowest = Math.min(0, ...values);
+  const size = Math.max(...values, 0) - lowest || 1;
+  const x = (i: number) => (i / (values.length - 1)) * WIDTH;
+  const y = (value: number) => HEIGHT - 2 - ((value - lowest) / size) * (HEIGHT - 4);
+  const line = `M${values.map((value, i) => `${x(i).toFixed(1)} ${y(value).toFixed(1)}`).join("L")}`;
+  const dotValue = values[dotAt];
+  return (
+    <>
+      {/* The key draws the line again when the numbers change. */}
+      <svg key={line} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none">
+        <path className="trend-area" d={`${line}L${WIDTH} ${HEIGHT}L0 ${HEIGHT}Z`} />
+        <path className="trend-line" d={line} />
+      </svg>
+      {/* Not inside the svg, because the svg is stretched and the dot would not be round. */}
+      {dotValue !== undefined && (
+        <span
+          key={`${line} ${dotAt}`}
+          className="trend-dot"
+          style={{ left: `${(x(dotAt) / WIDTH) * 100}%`, top: `${(y(dotValue) / HEIGHT) * 100}%` }}
+        />
+      )}
+    </>
   );
 }

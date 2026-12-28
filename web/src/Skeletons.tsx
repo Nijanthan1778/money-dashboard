@@ -13,29 +13,32 @@ export function DashboardSkeleton() {
     <>
       <div className="cards">
         {[1, 2, 3, 4].map((card) => (
-          <div key={card} className="card card-skeleton">
-            <Skeleton height={12} width="40%" />
-            <Skeleton height={18} width="80%" />
-            <Skeleton height={10} width="55%" />
+          <div key={card} className="card stat stat-skeleton">
+            <Skeleton height={14} width="40%" />
+            <Skeleton height={28} width="80%" />
+            <Skeleton height={12} width="55%" />
+            <Skeleton height={36} />
           </div>
         ))}
       </div>
       <div className="charts">
-        <section>
-          <Skeleton height={16} width={220} mb={16} />
+        <section className="card">
+          <Skeleton height={18} width={220} mb={10} />
+          <Skeleton height={14} width="70%" mb={24} />
           <div className="chart month-chart">
             <div className="month-skeleton">
               {MONTH_BARS.map((size, i) => (
-                <Skeleton key={i} height={`${size}%`} radius={3} />
+                <Skeleton key={i} height={`${size}%`} radius={6} />
               ))}
             </div>
           </div>
         </section>
-        <section>
-          <Skeleton height={16} width={160} mb={16} />
+        <section className="card">
+          <Skeleton height={18} width={190} mb={10} />
+          <Skeleton height={14} width="60%" mb={24} />
           <div className="category-skeleton">
             {CATEGORY_BARS.map((size, i) => (
-              <Skeleton key={i} height={14} width={`${size}%`} radius={3} />
+              <Skeleton key={i} height={16} width={`${size}%`} radius={6} />
             ))}
           </div>
         </section>
@@ -59,7 +62,7 @@ export function RowSkeletons({ count }: { count: number }) {
         <Skeleton height={12} width={36} />
       </td>
       <td className="category">
-        <Skeleton height={32} width={160} />
+        <Skeleton height={36} width={170} />
       </td>
       <td className="amount in"></td>
       <td className="amount">
