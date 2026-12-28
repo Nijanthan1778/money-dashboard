@@ -11,6 +11,21 @@ export type Summary = {
 /** Months are "2026-05". An empty string means the filter is not used. */
 export type Filters = { account: "" | "bank" | "card"; fromMonth: string; toMonth: string };
 
+export type Transaction = {
+  id: number;
+  date: string;
+  description: string;
+  merchant: string | null;
+  account: "bank" | "card";
+  category: string;
+  isCorrected: boolean;
+  amountPaise: number;
+  repairNote: string | null;
+};
+
+export type ListQuery = { search: string; page: number; pageSize: number };
+export type TransactionPage = { rows: Transaction[]; total: number };
+
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
   const body = await res.json().catch(() => null);
@@ -24,13 +39,33 @@ function lastDay(month: string): string {
   return new Date(Date.UTC(year!, number!, 0)).toISOString().slice(0, 10);
 }
 
-export function fetchSummary({ account, fromMonth, toMonth }: Filters): Promise<Summary> {
+function filterParams({ account, fromMonth, toMonth }: Filters): URLSearchParams {
   const query = new URLSearchParams();
   if (account) query.set("account", account);
   if (fromMonth) query.set("from", `${fromMonth}-01`);
   if (toMonth) query.set("to", lastDay(toMonth));
-  return request(`/api/summary?${query}`);
+  return query;
 }
+
+export const fetchSummary = (filters: Filters) =>
+  request<Summary>(`/api/summary?${filterParams(filters)}`);
+
+export function fetchTransactions(filters: Filters, list: ListQuery): Promise<TransactionPage> {
+  const query = filterParams(filters);
+  if (list.search) query.set("search", list.search);
+  query.set("page", String(list.page));
+  query.set("pageSize", String(list.pageSize));
+  return request(`/api/transactions?${query}`);
+}
+
+export const fetchCategories = () => request<{ name: string }[]>("/api/categories");
+
+export const saveCategory = (id: number, category: string) =>
+  request<{ category: string; isCorrected: boolean }>(`/api/transactions/${id}/category`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ category }),
+  });
 
 export const fetchLastLoad = () =>
   request<{ finishedAt: string | null }>("/api/imports/latest");

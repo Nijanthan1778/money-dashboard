@@ -1,19 +1,27 @@
+import { useHash } from "@mantine/hooks";
 import { useEffect, useState } from "react";
-import { fetchLastLoad, fetchSummary, reloadFiles, type Filters, type Summary } from "./api";
+import { fetchLastLoad, fetchSummary, reloadFiles, type Filters, type ListQuery, type Summary } from "./api";
 import { CategoryChart } from "./CategoryChart";
 import { FilterBar } from "./FilterBar";
 import { formatLastLoad } from "./format";
+import { Menu, type Screen } from "./Menu";
 import { MonthlyChart } from "./MonthlyChart";
 import { StatusCards } from "./StatusCards";
+import { TransactionTable } from "./TransactionTable";
 
 const NO_FILTERS: Filters = { account: "", fromMonth: "", toMonth: "" };
 
 export function App() {
+  // The address says which screen is open: "#transactions" or "#dashboard".
+  const [hash] = useHash({ getInitialValueInEffect: false });
+  const screen: Screen = hash === "#transactions" ? "transactions" : "dashboard";
   const [filters, setFilters] = useState(NO_FILTERS);
+  const [list, setList] = useState<ListQuery>({ search: "", page: 1, pageSize: 10 });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [allMonths, setAllMonths] = useState<string[]>([]);
   const [lastLoad, setLastLoad] = useState<string | null>(null);
-  const [reloadCount, setReloadCount] = useState(0); // changes after a reload, to fetch again
+  // Goes up after a reload or a corrected category, so everything is fetched again.
+  const [version, setVersion] = useState(0);
   const [isReloading, setIsReloading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -29,7 +37,7 @@ export function App() {
     fetchSummary(NO_FILTERS)
       .then((all) => setAllMonths(all.months.map((m) => m.month)))
       .catch((e: Error) => setError(e.message));
-  }, [reloadCount]);
+  }, [version]);
 
   useEffect(() => {
     let isLatest = true; // a slow answer to an older filter must not replace a newer one
@@ -43,7 +51,14 @@ export function App() {
     return () => {
       isLatest = false;
     };
-  }, [filters, reloadCount]);
+  }, [filters, version]);
+
+  const refresh = () => setVersion((v) => v + 1);
+
+  function changeFilters(next: Filters) {
+    setFilters(next);
+    setList({ ...list, page: 1 }); // the old page may not exist in the new list
+  }
 
   async function reload() {
     setIsReloading(true);
@@ -51,7 +66,7 @@ export function App() {
     try {
       const { finishedAt, inserted } = await reloadFiles();
       setLastLoad(finishedAt);
-      setReloadCount((count) => count + 1);
+      refresh();
       setMessage(inserted === 0 ? "No new transactions" : `${inserted} new transactions`);
     } catch (e) {
       setError((e as Error).message);
@@ -61,7 +76,7 @@ export function App() {
   }
 
   return (
-    <>
+    <div className="app">
       <header>
         <h1>Money Dashboard</h1>
         <p role="status">{message}</p>
@@ -70,43 +85,55 @@ export function App() {
           {isReloading ? "Reloading…" : "Reload"}
         </button>
       </header>
-      <FilterBar filters={filters} months={allMonths} onChange={setFilters} />
-      <main>
-        {error && (
-          <p role="alert" className="error">
-            Could not load the data. {error}
-          </p>
-        )}
-        {!summary && !error && <p>Loading…</p>}
-        {summary && (
-          <>
-            <StatusCards totals={summary.totals} counts={summary.counts} />
-            <div className="charts">
-              <section>
-                <div className="section-head">
-                  <h2>Income and expenses by month</h2>
-                  <div className="legend">
-                    <span className="key income">Income</span>
-                    <span className="key expense">Expenses</span>
+      <Menu current={screen} />
+      <div className="screen">
+        <FilterBar filters={filters} months={allMonths} onChange={changeFilters} />
+        <main className={screen}>
+          {error && (
+            <p role="alert" className="error">
+              Could not load the data. {error}
+            </p>
+          )}
+          {screen === "dashboard" && !summary && !error && <p>Loading…</p>}
+          {screen === "dashboard" && summary && (
+            <>
+              <StatusCards totals={summary.totals} counts={summary.counts} />
+              <div className="charts">
+                <section>
+                  <div className="section-head">
+                    <h2>Income and expenses by month</h2>
+                    <div className="legend">
+                      <span className="key income">Income</span>
+                      <span className="key expense">Expenses</span>
+                    </div>
                   </div>
-                </div>
-                <div className="month-chart">
-                  <MonthlyChart months={summary.months} />
-                </div>
-                <p className="note">
-                  Card bill payments and transfers between own accounts are left out.
-                </p>
-              </section>
-              <section>
-                <div className="section-head">
-                  <h2>Expenses by category</h2>
-                </div>
-                <CategoryChart categories={summary.categories} />
-              </section>
-            </div>
-          </>
-        )}
-      </main>
-    </>
+                  <div className="chart month-chart">
+                    <MonthlyChart months={summary.months} />
+                  </div>
+                  <p className="note">
+                    Card bill payments and transfers between own accounts are left out.
+                  </p>
+                </section>
+                <section>
+                  <div className="section-head">
+                    <h2>Expenses by category</h2>
+                  </div>
+                  <CategoryChart categories={summary.categories} />
+                </section>
+              </div>
+            </>
+          )}
+          {screen === "transactions" && (
+            <TransactionTable
+              filters={filters}
+              list={list}
+              version={version}
+              onListChange={setList}
+              onCorrected={refresh}
+            />
+          )}
+        </main>
+      </div>
+    </div>
   );
 }

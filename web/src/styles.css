@@ -3,8 +3,8 @@
   --text-soft: #4e5a6b;
   --line: #e4e8ee;
   --page: #f5f7fa;
-  --blue: #5078e1;
-  --income: #1e88d6;
+  --blue: #1e88d6;
+  --income: var(--blue);
   --expense: #e8751a;
   color: var(--text);
   background: var(--page);
@@ -74,6 +74,50 @@ header button:disabled {
   cursor: wait;
 }
 
+.app {
+  display: grid;
+  grid-template: auto 1fr / 100px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+header {
+  grid-column: 1 / -1;
+}
+
+nav {
+  padding: 12px 8px;
+  background: #333333;
+}
+
+nav ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  color: #d3d6da;
+  font-size: 0.75rem;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+nav a:hover {
+  background: #444444;
+}
+
+nav a[aria-current] {
+  color: #ffffff;
+  font-weight: 600;
+  background: var(--blue);
+}
+
 .filters {
   display: flex;
   flex-wrap: wrap;
@@ -130,9 +174,8 @@ header button:disabled {
 main {
   display: grid;
   gap: 16px;
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 16px;
+  /* At most 1500px wide, with the scrollbar still at the edge of the window. */
+  padding: 16px max(16px, calc(50% - 734px));
 }
 
 .cards {
@@ -188,14 +231,17 @@ section {
   box-shadow: 0 0 16px rgb(0 0 0 / 0.08);
 }
 
-/* Fills the card, so both cards always have the same height. */
-.month-chart {
+/* A chart fills its card, and both cards always have the same height. */
+.chart {
   position: relative;
   flex: 1;
+}
+
+.month-chart {
   min-height: 320px;
 }
 
-.month-chart > * {
+.chart > * {
   position: absolute;
   inset: 0;
 }
@@ -279,6 +325,162 @@ h2 {
   outline: none;
 }
 
+.search {
+  width: 260px;
+  max-width: 100%;
+  height: 34px;
+  padding: 0 12px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #ced3dd;
+  border-radius: 4px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 760px;
+  border-spacing: 0;
+}
+
+th {
+  padding: 10px 12px;
+  font-weight: 600;
+  text-align: left;
+  background: #f2f4f7;
+  position: sticky;
+  top: -1px; /* 0 can leave a half-pixel gap where the rows show through */
+}
+
+td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+td small {
+  display: block;
+  color: var(--text-soft);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.date,
+.amount,
+.category {
+  white-space: nowrap;
+}
+
+.amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.category select {
+  width: 160px;
+  height: 32px;
+  padding: 0 28px 0 10px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  /* Our own arrow, because each browser draws its own differently. */
+  appearance: none;
+  background: #ffffff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%234e5a6b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E")
+    no-repeat right 10px center / 12px;
+  border: 1px solid #ced3dd;
+  border-radius: 4px;
+}
+
+.search:focus-visible,
+.category select:focus-visible {
+  border-color: var(--text-soft);
+  outline: none;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.note .dot {
+  margin: 0 4px 0 0;
+}
+
+.empty {
+  padding: 32px 0;
+  color: var(--text-soft);
+  text-align: center;
+}
+
+.pager {
+  position: sticky; /* stays at the bottom of the window while the table scrolls */
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  margin: 0 -16px -16px; /* covers the full width of the card */
+  padding: 10px 16px;
+  color: var(--text-soft);
+  background: #ffffff;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 4px 4px;
+}
+
+.pager > :last-child {
+  margin-left: auto;
+}
+
+/* Plain numbers. Only the current page has a colour. */
+.pager button:not([data-active]) {
+  color: var(--text-soft);
+  background: none;
+  border-color: transparent;
+}
+
+.pager button:not([data-active], :disabled):hover {
+  background: #f2f4f7;
+}
+
+.page-size {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.page-size input {
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.page-size-list {
+  padding: 7px 0;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.35);
+}
+
+.page-size-option {
+  padding: 6px 14px;
+  border-radius: 0;
+}
+
+.page-size-option[data-checked] {
+  background: #e9ebf9;
+}
+
+.page-size input:focus-visible {
+  outline: none;
+}
+
 .error {
   padding: 10px 12px;
   color: #a61b1b;
@@ -289,5 +491,55 @@ h2 {
 @media (max-width: 900px) {
   .charts {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .app {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+  }
+
+  nav ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The bars stay in place and only the content scrolls. Small screens scroll as a whole page,
+   because the bars would leave too little room for the content. */
+@media (min-width: 601px) and (min-height: 500px) {
+  .app {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100vh;
+  }
+
+  .screen {
+    display: flex;
+    flex-direction: column;
+  }
+
+  main {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  main.dashboard,
+  main.transactions {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .charts {
+    flex: 1 0 auto; /* down to the bottom of the window, or taller if the charts need it */
+  }
+
+  .table-card {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .table-scroll {
+    flex: 1;
+    overflow: auto;
   }
 }

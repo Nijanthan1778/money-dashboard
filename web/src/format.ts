@@ -35,3 +35,7 @@ export function formatLastLoad(finishedAt: string): string {
     : time.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   return `${day} ${clock}`;
 }
+
+/** "2026-05-09" -> "9 May 2026" */
+export const formatDate = (date: string) =>
+  `${Number(date.slice(8))} ${formatMonth(date.slice(0, 7))}`;
