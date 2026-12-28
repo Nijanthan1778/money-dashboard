@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Db } from "../db.ts";
+import { parseBank } from "./bank.ts";
+import { parseCard } from "./card.ts";
+import type { SkippedRow } from "./types.ts";
+
+export type ImportSummary = { inserted: number; duplicates: number; skipped: SkippedRow[] };
+
+/** Loads both files. Everything happens in one transaction: all of it, or none. */
+export function importFiles(db: Db, dataDir: string): ImportSummary {
+  const bank = parseBank(readFileSync(join(dataDir, "bank-account.csv"), "utf8"));
+  const card = parseCard(readFileSync(join(dataDir, "credit-card.json"), "utf8"));
+  const transactions = [...bank.transactions, ...card.transactions];
+  const skipped = [...bank.skipped, ...card.skipped];
+
+  const startImport = db.prepare(
+    "INSERT INTO imports (finished_at, inserted, skipped, repaired) VALUES (?, 0, 0, 0)",
+  );
+  // Only a repeated (source, source_id) is ignored. Any other problem still fails loudly.
+  const insert = db.prepare(
+    `INSERT INTO transactions
+       (source, source_id, date, description, amount_paise, auto_category, import_id)
+     VALUES (@source, @sourceId, @date, @description, @amountPaise, 'Other', @importId)
+     ON CONFLICT (source, source_id) DO NOTHING`,
+  );
+  const finishImport = db.prepare("UPDATE imports SET inserted = ?, skipped = ? WHERE id = ?");
+
+  return db.transaction(() => {
+    const importId = startImport.run(new Date().toISOString()).lastInsertRowid;
+    let inserted = 0;
+    for (const t of transactions) inserted += insert.run({ ...t, importId }).changes;
+    const duplicates = transactions.length - inserted;
+    finishImport.run(inserted, duplicates + skipped.length, importId);
+    return { inserted, duplicates, skipped };
+  })();
+}
