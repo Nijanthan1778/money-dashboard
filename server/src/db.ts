@@ -38,6 +38,14 @@ CREATE TABLE IF NOT EXISTS category_overrides (
   category       TEXT NOT NULL REFERENCES categories (name),
   updated_at     TEXT NOT NULL
 ) STRICT;
+
+-- Every total reads from here, so the user's correction always wins over our guess.
+DROP VIEW IF EXISTS categorised_transactions;
+CREATE VIEW categorised_transactions AS
+SELECT t.*, c.name AS category, c.kind, o.category IS NOT NULL AS is_corrected
+FROM transactions t
+LEFT JOIN category_overrides o ON o.transaction_id = t.id
+JOIN categories c ON c.name = COALESCE(o.category, t.auto_category);
 `;
 
 export function openDb(path: string): Db {

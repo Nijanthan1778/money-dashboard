@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDb, type Db } from "../db.ts";
 import { rupeesToPaise } from "./bank.ts";
+import { getSummary } from "../summary.ts";
 import { importFiles } from "./index.ts";
 
 const dataDir = fileURLToPath(new URL("../../../data", import.meta.url));
@@ -77,6 +78,15 @@ describe("importing the real files", () => {
     db.prepare("UPDATE transactions SET merchant = NULL, auto_category = 'Other'").run();
     importFiles(db, dataDir);
     expect(allRows()).toEqual(before);
+  });
+
+  it("gives the income, expenses and investments of the whole year", () => {
+    importFiles(db, dataDir);
+    expect(getSummary(db).totals).toEqual({
+      incomePaise: 111797900,
+      expensePaise: 108555335,
+      investmentPaise: 12000000,
+    });
   });
 
   it("puts every card bill payment in Transfers, on both sides", () => {
