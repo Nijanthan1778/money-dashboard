@@ -1,4 +1,5 @@
 import type { CategoryName } from "./categories.ts";
+import { shopKey } from "./merchants.ts";
 
 // 1. What the description says about the kind of payment. Used for bank lines.
 const DESCRIPTION_RULES: ReadonlyArray<[RegExp, CategoryName]> = [
@@ -40,9 +41,10 @@ const MERCHANTS: Partial<Record<CategoryName, string[]>> = {
   "Cash & wallet": ["Payzip Wallet"],
 };
 
-const CATEGORY_BY_MERCHANT = new Map(
+// By the simple form of the name, so "Tea Point" and "Teapoint" are the same shop.
+const CATEGORY_BY_SHOP = new Map(
   Object.entries(MERCHANTS).flatMap(([category, names]) =>
-    names.map((name) => [name, category as CategoryName] as const),
+    names.map((name) => [shopKey(name), category as CategoryName] as const),
   ),
 );
 
@@ -73,7 +75,7 @@ export function categorise(t: {
     if (rule) return rule[1];
   }
   return (
-    CATEGORY_BY_MERCHANT.get(t.merchant ?? "") ??
+    CATEGORY_BY_SHOP.get(shopKey(t.merchant ?? "")) ??
     CATEGORY_BY_CARD_LABEL.get(t.cardLabel ?? "") ??
     "Other"
   );

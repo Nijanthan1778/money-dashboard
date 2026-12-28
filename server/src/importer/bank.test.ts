@@ -64,6 +64,20 @@ describe("parseBank", () => {
     expect(skipped).toHaveLength(1);
   });
 
+  it.each(["02/12/2025,02/12/2025,SHORT", "02/12/2025,02/12/2025,LONG,2,5.00,,495.00,extra"])(
+    "skips a row with the wrong number of columns: %s",
+    (bad) => {
+      const { transactions, skipped } = parseRows(
+        "01/12/2025,01/12/2025,FIRST,1,10.00,,500.00",
+        bad,
+        "03/12/2025,03/12/2025,UNREADABLE,3,--,,400.00", // the balance before it is not known
+        "04/12/2025,04/12/2025,LAST,4,10.00,,390.00",
+      );
+      expect(transactions.map((t) => t.description)).toEqual(["FIRST", "LAST"]);
+      expect(skipped.map((s) => s.row)).toEqual(["line 3", "line 4"]);
+    },
+  );
+
   it("skips and reports a row it cannot repair", () => {
     const { transactions, skipped } = parseRows("01/12/2025,01/12/2025,FIRST,1,--,,500.00");
     expect(transactions).toEqual([]);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { categorise } from "./categorise.ts";
+import { createMerchantNamer } from "./merchants.ts";
 
 const bank = (description: string, merchant: string | null = null) =>
   categorise({ source: "bank", description, merchant, cardLabel: null });
@@ -18,6 +19,12 @@ describe("categorise", () => {
   it("gives a refund or a failed payment the category of its shop", () => {
     expect(bank("REV-UPI/979874302164/QUICKCAB/PAYMENT FAILED", "QuickCab")).toBe("Transport");
     expect(bank("UPI/CR/974751515625/BOOK HOUSE/yespay/NA", "Book House")).toBe("Shopping");
+  });
+
+  it("knows a shop in any spelling, so the order of the rows does not matter", () => {
+    const merchantName = createMerchantNamer([]);
+    const names = ["TEAPOINT", "TEA POINT"].map((written) => merchantName("card", written));
+    expect(names.map((name) => card(name, null))).toEqual(["Eating out", "Eating out"]);
   });
 
   it("prefers our own rule to the card company's label", () => {

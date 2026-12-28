@@ -10,7 +10,7 @@ const entry = (changes: object) => ({
   label: null,
   ...changes,
 });
-const parseEntries = (...entries: object[]) => parseCard(JSON.stringify({ transactions: entries }));
+const parseEntries = (...entries: (object | null)[]) => parseCard(JSON.stringify({ transactions: entries }));
 
 describe("parseCard", () => {
   it("stores a charge as money out and a refund as money in", () => {
@@ -35,7 +35,17 @@ describe("parseCard", () => {
     expect(skipped.map((s) => s.row)).toEqual(["bad"]);
   });
 
-  it.each([null, "", "2026-11-31T10:00:00+05:30"])("skips and reports the date %j", (posted_at) => {
+  it.each([
+    ["no merchant", entry({ id: "bad", merchant: null })],
+    ["an empty merchant", entry({ id: "bad", merchant: " " })],
+    ["nothing in it", null],
+  ])("skips and reports an entry with %s", (_case, bad) => {
+    const { transactions, skipped } = parseEntries(bad, entry({ id: "good" }));
+    expect(transactions.map((t) => t.sourceId)).toEqual(["good"]);
+    expect(skipped).toHaveLength(1);
+  });
+
+  it.each([null, "", 5, "2026-11-31T10:00:00+05:30"])("skips and reports the date %j", (posted_at) => {
     const { transactions, skipped } = parseEntries(
       entry({ id: "bad", posted_at }),
       entry({ id: "good" }),

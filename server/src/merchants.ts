@@ -21,7 +21,7 @@ const ONE_NAME: Record<string, string> = {
 };
 
 /** The simple form used to compare names: "Tea-Point" and "TEAPOINT STORE 7" -> "TEAPOINT". */
-function shopKey(name: string): string {
+export function shopKey(name: string): string {
   return name
     .toUpperCase()
     .replace(/ (STORE \d+|0\d+)$/, "") // a branch, but not the 21 in FUEL STATION 21

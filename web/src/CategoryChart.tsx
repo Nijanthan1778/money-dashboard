@@ -13,6 +13,8 @@ export function CategoryChart({ categories, onOpen }: Props) {
   return useMemo(() => {
     const bars = categories.map((c, i) => ({
       ...c,
+      // More money back than spent is a negative total. It gets no bar, so all bars start at zero.
+      barPaise: Math.max(0, c.expensePaise),
       fill: i === 0 ? "var(--violet)" : "var(--violet-soft)", // the biggest category is dark
     }));
     return (
@@ -39,7 +41,7 @@ export function CategoryChart({ categories, onOpen }: Props) {
               onClick={(tick) => latestOnOpen.current(tick.value)}
             />
             <Bar
-              dataKey="expensePaise"
+              dataKey="barPaise"
               maxBarSize={20}
               radius={[3, 6, 6, 3]}
               isAnimationActive={false} // styles.css does it

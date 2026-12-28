@@ -33,14 +33,24 @@ function writtenAmount(row: BankRow): number | null {
 }
 
 export function parseBank(csv: string): ParseResult {
-  const rows = parse(csv, { columns: true, bom: true, skip_empty_lines: true }) as BankRow[];
+  // A row with missing or extra columns must not stop the import, so the columns are counted below.
+  const [header = [], ...rows] = parse(csv, {
+    bom: true,
+    skip_empty_lines: true,
+    relax_column_count: true,
+  }) as string[][];
   const result: ParseResult = { transactions: [], skipped: [] };
   let previousBalance: number | null = null;
 
-  rows.forEach((row, index) => {
+  rows.forEach((cells, index) => {
     const skip = (reason: string) =>
       result.skipped.push({ source: "bank", row: `line ${index + 2}`, reason });
 
+    if (cells.length !== header.length) {
+      previousBalance = null; // unknown here, so the next row cannot be worked out from it
+      return skip(`it has ${cells.length} columns, not ${header.length}`);
+    }
+    const row = Object.fromEntries(header.map((name, i) => [name, cells[i]])) as BankRow;
     if (row.Description === "TOTAL") return skip("TOTAL row, not a transaction");
 
     const balance = rupeesToPaise(row.Balance);
