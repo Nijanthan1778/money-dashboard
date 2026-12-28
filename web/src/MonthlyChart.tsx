@@ -8,11 +8,13 @@ import {
   YAxis,
   type TooltipContentProps,
 } from "recharts";
-import { ANIMATION_MS } from "./animation";
+import { ANIMATION_MS, CLICK_AREA } from "./bars";
 import type { MonthTotals } from "./api";
 import { formatMonth, formatMonthShort, formatPaise, formatPaiseShort } from "./format";
 
-export function MonthlyChart({ months }: { months: MonthTotals[] }) {
+type Props = { months: MonthTotals[]; onOpen: (month: string) => void };
+
+export function MonthlyChart({ months, onOpen }: Props) {
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart
@@ -22,11 +24,19 @@ export function MonthlyChart({ months }: { months: MonthTotals[] }) {
         margin={{ top: 8, right: 0, bottom: 0, left: 0 }}
       >
         <CartesianGrid vertical={false} stroke="var(--line)" />
-        <XAxis dataKey="month" tickFormatter={formatMonthShort} tickLine={false} stroke="var(--text-soft)" />
+        <XAxis
+          dataKey="month"
+          tickFormatter={formatMonthShort}
+          tickLine={false}
+          stroke="var(--text-soft)"
+          onClick={(tick) => onOpen(tick.value)}
+        />
         <YAxis tickFormatter={formatPaiseShort} tickLine={false} axisLine={false} stroke="var(--text-soft)" />
         <Tooltip content={MonthDetails} cursor={{ fill: "var(--line)", opacity: 0.5 }} />
         <Bar
           dataKey="incomePaise"
+          background={CLICK_AREA}
+          onClick={(bar) => onOpen(bar.payload.month)}
           fill="var(--income)"
           maxBarSize={22}
           radius={[3, 3, 0, 0]}
@@ -34,6 +44,8 @@ export function MonthlyChart({ months }: { months: MonthTotals[] }) {
         />
         <Bar
           dataKey="expensePaise"
+          background={CLICK_AREA}
+          onClick={(bar) => onOpen(bar.payload.month)}
           fill="var(--expense)"
           maxBarSize={22}
           radius={[3, 3, 0, 0]}

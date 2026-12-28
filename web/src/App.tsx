@@ -13,10 +13,10 @@ const NO_FILTERS: Filters = { account: "", fromMonth: "", toMonth: "" };
 
 export function App() {
   // The address says which screen is open: "#transactions" or "#dashboard".
-  const [hash] = useHash({ getInitialValueInEffect: false });
+  const [hash, setHash] = useHash({ getInitialValueInEffect: false });
   const screen: Screen = hash === "#transactions" ? "transactions" : "dashboard";
   const [filters, setFilters] = useState(NO_FILTERS);
-  const [list, setList] = useState<ListQuery>({ search: "", page: 1, pageSize: 10 });
+  const [list, setList] = useState<ListQuery>({ category: "", search: "", page: 1, pageSize: 10 });
   const [summary, setSummary] = useState<Summary | null>(null);
   const [allMonths, setAllMonths] = useState<string[]>([]);
   const [lastLoad, setLastLoad] = useState<string | null>(null);
@@ -58,6 +58,13 @@ export function App() {
   function changeFilters(next: Filters) {
     setFilters(next);
     setList({ ...list, page: 1 }); // the old page may not exist in the new list
+  }
+
+  /** A click in a chart. An old search is cleared, because it would hide some of the rows. */
+  function openTransactions(next: Filters, category: string) {
+    setFilters(next);
+    setList({ ...list, category, search: "", page: 1 });
+    setHash("transactions");
   }
 
   async function reload() {
@@ -108,17 +115,27 @@ export function App() {
                     </div>
                   </div>
                   <div className="chart month-chart">
-                    <MonthlyChart months={summary.months} />
+                    <MonthlyChart
+                      months={summary.months}
+                      onOpen={(month) =>
+                        openTransactions({ ...filters, fromMonth: month, toMonth: month }, "")
+                      }
+                    />
                   </div>
                   <p className="note">
-                    Card bill payments and transfers between own accounts are left out.
+                    Click a month to see its transactions. Card bill payments and transfers between
+                    own accounts are left out of this chart.
                   </p>
                 </section>
                 <section>
                   <div className="section-head">
                     <h2>Expenses by category</h2>
                   </div>
-                  <CategoryChart categories={summary.categories} />
+                  <CategoryChart
+                    categories={summary.categories}
+                    onOpen={(category) => openTransactions(filters, category)}
+                  />
+                  <p className="note">Click a category to see its transactions.</p>
                 </section>
               </div>
             </>

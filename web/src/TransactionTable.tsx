@@ -41,6 +41,9 @@ export function TransactionTable({ filters, list, version, onListChange, onCorre
     fetchTransactions(filters, list)
       .then((page) => {
         if (!isLatest) return;
+        // Correcting the only row of the last page can leave that page empty.
+        const lastPage = Math.max(1, Math.ceil(page.total / list.pageSize));
+        if (list.page > lastPage) return onListChange({ ...list, page: lastPage });
         setData(page);
         setError("");
       })
@@ -80,6 +83,16 @@ export function TransactionTable({ filters, list, version, onListChange, onCorre
         <span className="note">
           <span className="dot" /> Category changed by you
         </span>
+        <select
+          aria-label="Show category"
+          value={list.category}
+          onChange={(e) => onListChange({ ...list, category: e.target.value, page: 1 })}
+        >
+          <option value="">All categories</option>
+          {categories.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
         <SearchBox text={list.search} onSearch={(search) => onListChange({ ...list, search, page: 1 })} />
       </div>
       {error && (

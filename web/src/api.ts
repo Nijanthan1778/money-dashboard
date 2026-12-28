@@ -23,7 +23,8 @@ export type Transaction = {
   repairNote: string | null;
 };
 
-export type ListQuery = { search: string; page: number; pageSize: number };
+/** An empty category means all categories. */
+export type ListQuery = { category: string; search: string; page: number; pageSize: number };
 export type TransactionPage = { rows: Transaction[]; total: number };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
@@ -52,6 +53,7 @@ export const fetchSummary = (filters: Filters) =>
 
 export function fetchTransactions(filters: Filters, list: ListQuery): Promise<TransactionPage> {
   const query = filterParams(filters);
+  if (list.category) query.set("category", list.category);
   if (list.search) query.set("search", list.search);
   query.set("page", String(list.page));
   query.set("pageSize", String(list.pageSize));

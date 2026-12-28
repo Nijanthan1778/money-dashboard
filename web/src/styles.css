@@ -76,7 +76,7 @@ header button:disabled {
 
 .app {
   display: grid;
-  grid-template: auto 1fr / 100px minmax(0, 1fr);
+  grid-template: auto 1fr / 68px minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -85,13 +85,11 @@ header {
 }
 
 nav {
-  padding: 12px 8px;
   background: #333333;
 }
 
 nav ul {
   display: grid;
-  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -101,11 +99,10 @@ nav a {
   display: grid;
   justify-items: center;
   gap: 4px;
-  padding: 10px 4px;
+  padding: 8px 0;
   color: #d3d6da;
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   text-decoration: none;
-  border-radius: 4px;
 }
 
 nav a:hover {
@@ -237,6 +234,18 @@ section {
   flex: 1;
 }
 
+/* A click on a bar, its click area or its name opens the transactions. */
+.recharts-bar-background-rectangle,
+.recharts-bar-rectangle,
+.month-chart .recharts-xAxis-tick-labels,
+.chart:not(.month-chart) .recharts-yAxis-tick-labels {
+  cursor: pointer;
+}
+
+.bar-amount {
+  pointer-events: none; /* a click on the amount reaches the click area behind it */
+}
+
 .month-chart {
   min-height: 320px;
 }
@@ -340,13 +349,14 @@ h2 {
   overflow-x: auto;
 }
 
-table {
+/* Only our table. The month picker is a table too. */
+.table-scroll table {
   width: 100%;
   min-width: 760px;
   border-spacing: 0;
 }
 
-th {
+.table-scroll th {
   padding: 10px 12px;
   font-weight: 600;
   text-align: left;
@@ -355,7 +365,7 @@ th {
   top: -1px; /* 0 can leave a half-pixel gap where the rows show through */
 }
 
-td {
+.table-scroll td {
   padding: 8px 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -373,12 +383,12 @@ td small {
   white-space: nowrap;
 }
 
-.amount {
+.table-scroll .amount {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.category select {
+select {
   width: 160px;
   height: 32px;
   padding: 0 28px 0 10px;
@@ -395,7 +405,7 @@ td small {
 }
 
 .search:focus-visible,
-.category select:focus-visible {
+select:focus-visible {
   border-color: var(--text-soft);
   outline: none;
 }
