@@ -58,6 +58,32 @@ describe("getSummary", () => {
     expect(getSummary(db)).toEqual({
       totals: { incomePaise: 0, expensePaise: 0, investmentPaise: 0 },
       months: [],
+      categories: [],
     });
+  });
+
+  it("lists expenses by category, biggest first, without income or transfers", () => {
+    add("Groceries", -1000);
+    add("Rent", -30000);
+    add("Groceries", -500);
+    add("Income", 100000);
+    add("Transfers", -20000);
+    expect(getSummary(db).categories).toEqual([
+      { category: "Rent", expensePaise: 30000 },
+      { category: "Groceries", expensePaise: 1500 },
+    ]);
+  });
+
+  it("includes the first and the last day of the period", () => {
+    add("Rent", -1, "2026-01-31");
+    add("Rent", -20, "2026-02-01");
+    add("Rent", -300, "2026-02-28");
+    add("Rent", -4000, "2026-03-01");
+    const summary = getSummary(db, { from: "2026-02-01", to: "2026-02-28" });
+    expect(summary.totals.expensePaise).toBe(320);
+    expect(summary.months.map((m) => m.month)).toEqual(["2026-02"]);
+    expect(summary.categories).toEqual([{ category: "Rent", expensePaise: 320 }]);
+    expect(getSummary(db, { from: "2026-02-28" }).totals.expensePaise).toBe(4300);
+    expect(getSummary(db, { to: "2026-02-01" }).totals.expensePaise).toBe(21);
   });
 });

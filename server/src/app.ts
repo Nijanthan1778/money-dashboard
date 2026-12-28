@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { CATEGORIES, type CategoryName } from "./categories.ts";
 import { correctCategory } from "./corrections.ts";
 import type { Db } from "./db.ts";
+import { filterSchema, type Filters } from "./filters.ts";
 import { getSummary } from "./summary.ts";
 
 // Fastify answers 400 by itself when a request does not match its schema.
@@ -21,7 +22,11 @@ const correctCategorySchema = {
 export function buildApp(db: Db, webDir: string) {
   const app = Fastify();
 
-  app.get("/api/summary", () => getSummary(db));
+  app.get<{ Querystring: Filters }>(
+    "/api/summary",
+    { schema: { querystring: filterSchema } },
+    (request) => getSummary(db, request.query),
+  );
 
   app.get("/api/categories", () => CATEGORIES);
 
