@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { categorise } from "../categorise.ts";
 import type { Db } from "../db.ts";
 import { createMerchantNamer } from "../merchants.ts";
 import { parseBank } from "./bank.ts";
@@ -27,17 +28,18 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
   const insert = db.prepare(
     `INSERT INTO transactions
        (source, source_id, date, description, merchant, amount_paise, auto_category, repair_note, import_id)
-     VALUES (@source, @sourceId, @date, @description, @merchant, @amountPaise, 'Other', @repairNote, @importId)
+     VALUES (@source, @sourceId, @date, @description, @merchant, @amountPaise, @category, @repairNote, @importId)
      ON CONFLICT (source, source_id) DO NOTHING`,
   );
   const findStored = db.prepare(
     `SELECT date, description, amount_paise AS amountPaise
      FROM transactions WHERE source = ? AND source_id = ?`,
   );
-  // The merchant comes from our own rules, so a better rule must reach stored rows too.
-  const refreshMerchant = db.prepare(
-    `UPDATE transactions SET merchant = @merchant
-     WHERE source = @source AND source_id = @sourceId AND merchant IS NOT @merchant`,
+  // These two come from our own rules, so a better rule must reach stored rows too.
+  // The user's corrections live in category_overrides and are never touched here.
+  const refreshDerived = db.prepare(
+    `UPDATE transactions SET merchant = @merchant, auto_category = @category
+     WHERE source = @source AND source_id = @sourceId`,
   );
   const storedMerchants = db
     .prepare(
@@ -64,7 +66,8 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
         continue;
       }
       const merchant = merchantName(t.source, t.description);
-      const { changes } = insert.run({ ...t, merchant, importId });
+      const category = categorise({ ...t, merchant });
+      const { changes } = insert.run({ ...t, merchant, category, importId });
       inserted += changes;
       if (t.repairNote) repaired += changes;
       if (changes === 1) continue;
@@ -80,7 +83,7 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
         continue;
       }
       duplicates++;
-      refreshMerchant.run({ source: t.source, sourceId: t.sourceId, merchant });
+      refreshDerived.run({ source: t.source, sourceId: t.sourceId, merchant, category });
     }
     finishImport.run(inserted, duplicates + skipped.length, repaired, importId);
     return { inserted, repaired, duplicates, skipped };

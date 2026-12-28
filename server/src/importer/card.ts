@@ -41,6 +41,8 @@ export function parseCard(json: string): ParseResult {
       // The card file counts what is owed: a charge is positive. We store the
       // opposite, so money out is negative in both sources.
       amountPaise: -t.amount_minor,
+      // Payments and fees have no label in the file, but their type says what they are.
+      cardLabel: t.type === "payment" ? "PAYMENT" : t.type === "fee" ? "FEE" : t.label,
       repairNote: null,
     });
   }

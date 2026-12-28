@@ -1,7 +1,7 @@
 // The fixed master list. `kind` decides how a category counts in the totals.
 export type Kind = "income" | "expense" | "transfer" | "investment";
 
-export const CATEGORIES: ReadonlyArray<{ name: string; kind: Kind }> = [
+export const CATEGORIES = [
   { name: "Income", kind: "income" },
   { name: "Rent", kind: "expense" },
   { name: "Groceries", kind: "expense" },
@@ -21,4 +21,7 @@ export const CATEGORIES: ReadonlyArray<{ name: string; kind: Kind }> = [
   { name: "Other", kind: "expense" },
   { name: "Investments", kind: "investment" },
   { name: "Transfers", kind: "transfer" },
-];
+] as const satisfies ReadonlyArray<{ name: string; kind: Kind }>;
+
+/** Only these names are allowed, so a misspelled category does not compile. */
+export type CategoryName = (typeof CATEGORIES)[number]["name"];

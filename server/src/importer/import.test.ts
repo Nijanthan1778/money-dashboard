@@ -71,12 +71,26 @@ describe("importing the real files", () => {
     expect(names.filter((name) => /fresh/i.test(name))).toEqual(["Fresh Mart"]);
   });
 
-  it("adds names to rows that were stored before the rules existed", () => {
+  it("adds names and categories to rows that were stored before the rules existed", () => {
     importFiles(db, dataDir);
     const before = allRows();
-    db.prepare("UPDATE transactions SET merchant = NULL").run();
+    db.prepare("UPDATE transactions SET merchant = NULL, auto_category = 'Other'").run();
     importFiles(db, dataDir);
     expect(allRows()).toEqual(before);
+  });
+
+  it("puts every card bill payment in Transfers, on both sides", () => {
+    importFiles(db, dataDir);
+    const paid = db
+      .prepare(
+        `SELECT source, COUNT(*) AS n, ABS(SUM(amount_paise)) AS paise FROM transactions
+         WHERE auto_category = 'Transfers' AND description NOT LIKE 'TRF %' GROUP BY source`,
+      )
+      .all();
+    expect(paid).toEqual([
+      { source: "bank", n: 12, paise: 43001465 },
+      { source: "card", n: 12, paise: 43001465 },
+    ]);
   });
 
   it("changes nothing when the files are loaded a second time", () => {

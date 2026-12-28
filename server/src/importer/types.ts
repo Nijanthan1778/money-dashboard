@@ -5,6 +5,7 @@ export type ParsedTransaction = {
   date: string; // YYYY-MM-DD
   description: string;
   amountPaise: number; // money in is positive, money out is negative
+  cardLabel: string | null; // the card company's label, or PAYMENT or FEE
   repairNote: string | null; // what was wrong in the file and how it was fixed
 };
 

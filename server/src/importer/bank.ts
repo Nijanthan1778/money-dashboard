@@ -78,6 +78,7 @@ export function parseBank(csv: string): ParseResult {
       date,
       description: row.Description,
       amountPaise,
+      cardLabel: null,
       repairNote: repairs.join("; ") || null,
     });
   });
