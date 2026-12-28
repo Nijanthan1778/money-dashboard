@@ -3,7 +3,7 @@
 ## Tools I used
 
 - **Claude Code** (desktop app, model Claude Opus 5.6). It wrote most of the code, the tests and the first drafts of the documents, step by step, from my instructions. The plugins and skills I used with it are listed below.
-- **[TODO: where the second plan and the two bug lists came from, or delete this line]**: a second opinion on the plan, and two code reviews. I gave its findings to Claude Code and asked which ones were worth fixing.
+- **ChatGPT and a second Claude Code session**: a second opinion on the plan, and two code reviews. I gave their findings to the main session and asked which ones were worth fixing.
 
 I reviewed each change, asked about the parts I did not understand, checked it in the browser and made every commit myself.
 
