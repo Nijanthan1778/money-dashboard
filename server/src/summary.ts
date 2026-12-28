@@ -5,7 +5,13 @@ import { FILTER_SQL, filterParams, type Filters } from "./filters.ts";
 export type Totals = { incomePaise: number; expensePaise: number; investmentPaise: number };
 export type MonthTotals = Totals & { month: string };
 export type CategoryTotal = { category: CategoryName; expensePaise: number };
-export type Summary = { totals: Totals; months: MonthTotals[]; categories: CategoryTotal[] };
+export type Counts = { income: number; expense: number; investment: number };
+export type Summary = {
+  totals: Totals;
+  counts: Counts;
+  months: MonthTotals[];
+  categories: CategoryTotal[];
+};
 
 // The kind of the category decides how a row counts. Amounts are signed, so a
 // refund makes expenses smaller by itself. Transfers are in none of the sums.
@@ -20,6 +26,14 @@ export function getSummary(db: Db, filters: Filters = {}): Summary {
     totals: db
       .prepare(`SELECT ${SUMS} FROM categorised_transactions WHERE ${FILTER_SQL}`)
       .get(params) as Totals,
+    counts: db
+      .prepare(
+        `SELECT COUNT(*) FILTER (WHERE kind = 'income')     AS income,
+                COUNT(*) FILTER (WHERE kind = 'expense')    AS expense,
+                COUNT(*) FILTER (WHERE kind = 'investment') AS investment
+         FROM categorised_transactions WHERE ${FILTER_SQL}`,
+      )
+      .get(params) as Counts,
     months: db
       .prepare(
         `SELECT substr(date, 1, 7) AS month, ${SUMS}

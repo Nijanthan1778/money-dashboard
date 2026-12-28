@@ -1,43 +1,293 @@
-/* Plain on purpose: the real design comes in Phase 5. */
 :root {
-  --text: #191919;
-  --text-muted: #666666;
-  --grid: #e6e6e6;
-  --series-1: #257de0;
-  --series-2: #f47230;
+  --text: #091b29;
+  --text-soft: #4e5a6b;
+  --line: #e4e8ee;
+  --page: #f5f7fa;
+  --blue: #5078e1;
+  --income: #1e88d6;
+  --expense: #e8751a;
   color: var(--text);
+  background: var(--page);
+  font: 0.875rem/1.45 system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--page);
+}
+
+body,
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  color: #ffffff;
+  background: #1c1c1c;
+}
+
+h1 {
+  margin-right: auto;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+header p {
+  color: #c1c5cb;
+}
+
+header button {
+  padding: 6px 14px;
+  color: inherit;
+  background: none;
+  border: 1px solid #ffffff;
+  border-radius: 4px;
+}
+
+header button:hover {
+  background: #3a3a3a;
+}
+
+header button:disabled {
+  cursor: wait;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 16px;
   background: #ffffff;
-  font-family: system-ui, sans-serif;
+  border-bottom: 1px solid var(--line);
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid;
+  border-radius: 4px;
+}
+
+.filter.blue {
+  color: #1b62ab;
+  background: #e5f0fb;
+  border-color: #c9dff7;
+}
+
+.filter.orange {
+  color: #a84c0c;
+  background: #fdf0e4;
+  border-color: #fcdcc0;
+}
+
+/* Shown for keyboard users, in the colour of the filter. */
+.filter:focus-visible {
+  border-color: currentColor;
+  outline: none;
+}
+
+.filter-value {
+  color: var(--text);
+}
+
+.filter[aria-expanded="true"] .filter-arrow {
+  rotate: 180deg;
+}
+
+.period-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 8px;
+  color: var(--text-soft);
 }
 
 main {
-  max-width: 1000px;
+  display: grid;
+  gap: 16px;
+  max-width: 1500px;
   margin: 0 auto;
-  padding: 24px;
+  padding: 16px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  position: relative;
+  padding: 12px 56px 12px 16px;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 4px 4px 12px rgb(0 0 0 / 0.1);
+}
+
+.card-amount {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-note,
+.note {
+  color: var(--text-soft);
+  font-size: 0.75rem;
+}
+
+.card svg {
+  position: absolute;
+  top: calc(50% - 14px);
+  right: 16px;
+  width: 28px;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 0 16px rgb(0 0 0 / 0.08);
+}
+
+/* Fills the card, so both cards always have the same height. */
+.month-chart {
+  position: relative;
+  flex: 1;
+  min-height: 320px;
+}
+
+.month-chart > * {
+  position: absolute;
+  inset: 0;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 12px;
 }
 
 h2 {
-  font-size: 1.1rem;
+  margin-right: auto;
+  font-size: 1rem;
+  font-weight: 700;
 }
 
-p {
-  color: var(--text-muted);
-  max-width: 70ch;
-}
-
-.totals {
+.legend {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 40px;
-  margin: 0;
+  gap: 16px;
 }
 
-.totals dt {
-  color: var(--text-muted);
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
 }
 
-.totals dd {
-  margin: 0;
-  font-size: 1.4rem;
+.key.income::before {
+  background: var(--income);
+}
+
+.key.expense::before {
+  background: var(--expense);
+}
+
+.recharts-text {
+  font-size: 0.75rem;
+}
+
+/* Recharts gives the text the colour of its bar, which is too pale to read. */
+.bar-amount tspan {
+  fill: var(--text);
   font-weight: 600;
+}
+
+.tooltip {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.tooltip strong {
+  grid-column: 1 / -1;
+}
+
+.tooltip span:nth-of-type(even) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  align-self: start;
+  padding: 4px 0;
+  color: #3a5fc4;
+  background: none;
+  border: 0;
+}
+
+.link:hover,
+.link:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+.error {
+  padding: 10px 12px;
+  color: #a61b1b;
+  background: #ffecec;
+  border-radius: 4px;
+}
+
+@media (max-width: 900px) {
+  .charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

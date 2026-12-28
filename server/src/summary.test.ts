@@ -57,9 +57,18 @@ describe("getSummary", () => {
   it("returns zeros for an empty database", () => {
     expect(getSummary(db)).toEqual({
       totals: { incomePaise: 0, expensePaise: 0, investmentPaise: 0 },
+      counts: { income: 0, expense: 0, investment: 0 },
       months: [],
       categories: [],
     });
+  });
+
+  it("counts the transactions behind each total", () => {
+    add("Income", 100);
+    add("Rent", -50);
+    add("Shopping", 20);
+    add("Transfers", -10);
+    expect(getSummary(db).counts).toEqual({ income: 1, expense: 2, investment: 0 });
   });
 
   it("lists expenses by category, biggest first, without income or transfers", () => {

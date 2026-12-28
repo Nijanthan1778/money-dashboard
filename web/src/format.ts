@@ -12,10 +12,26 @@ export function formatPaiseShort(paise: number): string {
   return `₹${amount}`;
 }
 
-/** "2026-05" -> "May 26" */
-export const formatMonth = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", {
+const monthName = (month: string, year: "2-digit" | "numeric") =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
-    year: "2-digit",
+    year,
     timeZone: "UTC",
   });
+
+/** "2026-05" -> "May 2026" */
+export const formatMonth = (month: string) => monthName(month, "numeric");
+
+/** "2026-05" -> "May 26", for the chart axis */
+export const formatMonthShort = (month: string) => monthName(month, "2-digit");
+
+/** "today 10:42", or the date for an older load. Shown in the user's own time zone. */
+export function formatLastLoad(finishedAt: string): string {
+  const time = new Date(finishedAt);
+  const clock = time.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const isToday = time.toDateString() === new Date().toDateString();
+  const day = isToday
+    ? "today"
+    : time.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return `${day} ${clock}`;
+}
