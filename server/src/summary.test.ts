@@ -41,7 +41,7 @@ describe("getSummary", () => {
 
   it("counts a corrected row by the user's category", () => {
     const id = add("Shopping", -5000);
-    db.prepare("INSERT INTO category_overrides VALUES (?, 'Transfers', '2026-01-11')").run(id);
+    db.prepare("INSERT INTO category_overrides VALUES (?, 'Transfers', '2026-01-11', 1)").run(id);
     expect(getSummary(db).totals.expensePaise).toBe(0);
   });
 

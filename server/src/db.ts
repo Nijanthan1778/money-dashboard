@@ -36,7 +36,8 @@ CREATE INDEX IF NOT EXISTS transactions_date ON transactions (date);
 CREATE TABLE IF NOT EXISTS category_overrides (
   transaction_id INTEGER PRIMARY KEY REFERENCES transactions (id),
   category       TEXT NOT NULL REFERENCES categories (name),
-  updated_at     TEXT NOT NULL
+  updated_at     TEXT NOT NULL,
+  is_active      INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)) -- 0 = undone by the user
 ) STRICT;
 
 -- Every total reads from here, so the user's correction always wins over our guess.
@@ -44,14 +45,26 @@ DROP VIEW IF EXISTS categorised_transactions;
 CREATE VIEW categorised_transactions AS
 SELECT t.*, c.name AS category, c.kind, o.category IS NOT NULL AS is_corrected
 FROM transactions t
-LEFT JOIN category_overrides o ON o.transaction_id = t.id
+LEFT JOIN category_overrides o ON o.transaction_id = t.id AND o.is_active = 1
 JOIN categories c ON c.name = COALESCE(o.category, t.auto_category);
 `;
+
+/** CREATE TABLE IF NOT EXISTS does not change a table made before is_active was added. */
+function addIsActiveColumn(db: Db) {
+  const columns = db.prepare("SELECT name FROM pragma_table_info('category_overrides')").pluck().all();
+  if (columns.length > 0 && !columns.includes("is_active")) {
+    db.exec(
+      `ALTER TABLE category_overrides
+       ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))`,
+    );
+  }
+}
 
 export function openDb(path: string): Db {
   const db = new Database(path);
   db.pragma("journal_mode = WAL");
   db.pragma("foreign_keys = ON");
+  addIsActiveColumn(db);
   db.exec(SCHEMA);
 
   const addCategory = db.prepare(
