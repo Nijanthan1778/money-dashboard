@@ -1,0 +1,18 @@
+import { fileURLToPath } from "node:url";
+import { buildApp } from "./app.ts";
+import { openDb } from "./db.ts";
+import { importFiles } from "./importer/index.ts";
+
+const fromRoot = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+
+const db = openDb(process.env.DB_PATH ?? fromRoot("money-dashboard.db"));
+
+const result = importFiles(db, fromRoot("data"));
+console.log(
+  `Import: ${result.inserted} added, ${result.duplicates} already stored or duplicated, ${result.skipped.length} skipped`,
+);
+for (const s of result.skipped) console.log(`  skipped ${s.source} ${s.row}: ${s.reason}`);
+
+const port = Number(process.env.PORT ?? 3000);
+await buildApp(db, fromRoot("web/dist")).listen({ port, host: "127.0.0.1" });
+console.log(`Money Dashboard is running at http://localhost:${port}`);
