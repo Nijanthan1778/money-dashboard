@@ -1,5 +1,4 @@
 import { useHash } from "@mantine/hooks";
-import { IconRefresh } from "@tabler/icons-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   fetchCategories,
@@ -14,12 +13,15 @@ import {
 } from "./api";
 import { Alert } from "./Alert";
 import { CategoryChart } from "./CategoryChart";
+import { Empty } from "./Empty";
 import { ErrorMessage } from "./ErrorMessage";
 import { CategoryFilter, FilterBar } from "./FilterBar";
-import { formatLastLoad } from "./format";
+import { formatLastLoad, formatMonth } from "./format";
 import { Insight } from "./Insight";
 import { Menu, type Screen } from "./Menu";
 import { MonthlyChart } from "./MonthlyChart";
+import { ReloadButton } from "./ReloadButton";
+import { showRipple } from "./ripple";
 import { DashboardSkeleton, SLOW_MS } from "./Skeletons";
 import { StatusCards } from "./StatusCards";
 import { TransactionTable } from "./TransactionTable";
@@ -50,9 +52,8 @@ export function App() {
   // Goes up after a reload, a corrected category or "Try again", so everything is fetched again.
   const [version, setVersion] = useState(0);
   const [isReloading, setIsReloading] = useState(false);
-  const [message, setMessage] = useState("");
-  const [savedCategory, setSavedCategory] = useState(""); // saved, but the alert is still to come
-  // The id makes a second message start its own 3 seconds.
+  const [nextAlert, setNextAlert] = useState(""); // shown when the new data is here
+  // The id makes a second message start its own 5 seconds.
   const [alert, setAlert] = useState<{ id: number; text: string } | null>(null);
   const [loadError, setLoadError] = useState("");
   const [reloadError, setReloadError] = useState("");
@@ -89,7 +90,8 @@ export function App() {
     ])
       .then(([data, year]) => {
         if (!isLatest) return;
-        setSummary(data);
+        // With the same numbers the old object stays, or the bars would grow again for nothing.
+        setSummary((old) => (JSON.stringify(old) === JSON.stringify(data) ? old : data));
         setTrendMonths((year ?? data).months);
         setLoadError("");
       })
@@ -127,6 +129,9 @@ export function App() {
   function refresh() {
     setReloadError("");
     setVersion((v) => v + 1);
+    // Busy from this moment, so an alert waits for the new data.
+    setIsSummaryLoading(true);
+    setIsListLoading(true);
   }
 
   // While new data is on its way, only the control that asked for it can be used.
@@ -135,10 +140,10 @@ export function App() {
 
   // The alert waits for the new list, so it never shows on top of the skeleton.
   useEffect(() => {
-    if (isBusy || !savedCategory) return;
-    setAlert({ id: Date.now(), text: `Category changed to ${savedCategory}` });
-    setSavedCategory("");
-  }, [isBusy, savedCategory]);
+    if (isBusy || !nextAlert) return;
+    setAlert({ id: Date.now(), text: nextAlert });
+    setNextAlert("");
+  }, [isBusy, nextAlert]);
 
   function changeFilters(next: Filters, control: Control) {
     setLastUsed(control);
@@ -171,19 +176,18 @@ export function App() {
   }
 
   function categorySaved(category: string) {
-    setSavedCategory(category);
+    setNextAlert(`Category changed to ${category}`);
     refresh();
   }
 
   async function reload() {
     setLastUsed(null);
     setIsReloading(true);
-    setMessage("");
     setReloadError("");
     try {
       const { inserted } = await reloadFiles();
       refresh();
-      setMessage(inserted === 0 ? "No new transactions" : `${inserted} new transactions`);
+      setNextAlert(inserted === 0 ? "No new transactions" : `${inserted} new transactions`);
     } catch (e) {
       setReloadError((e as Error).message);
     } finally {
@@ -191,19 +195,21 @@ export function App() {
     }
   }
 
+  const [firstMonth] = allMonths;
+  const lastMonth = allMonths.at(-1);
+
   return (
-    <div className={`app ${screen}`}>
+    <div className={`app ${screen}`} onPointerDown={showRipple}>
       <header>
         <div className="title">
+          <div className="eyebrow">
+            {firstMonth && lastMonth && `${formatMonth(firstMonth)} to ${formatMonth(lastMonth)}`}
+          </div>
           <h1>Money dashboard</h1>
           <p>Your income and spending, from your bank account and credit card.</p>
         </div>
-        <p role="status">{message}</p>
         {lastLoad && <p>Last load: {formatLastLoad(lastLoad)}</p>}
-        <button className="button" onClick={reload} disabled={isBusy}>
-          <IconRefresh size={16} className={isReloading ? "spin" : undefined} aria-hidden />
-          {isReloading ? "Reloading…" : "Reload"}
-        </button>
+        <ReloadButton isBusy={isBusy} onReload={reload} />
       </header>
       <div className="alert-place" role="status">
         {alert && <Alert key={alert.id} text={alert.text} onClose={() => setAlert(null)} />}
@@ -265,7 +271,7 @@ export function App() {
                     />
                   </>
                 ) : (
-                  <p className="empty">No transactions here. Choose another account or period.</p>
+                  <Empty title="No transactions here" text="Choose another account or period." />
                 )}
               </section>
               <section className="card rise" style={{ "--order": 5 } as CSSProperties}>
@@ -281,7 +287,7 @@ export function App() {
                     onOpen={(category) => openTransactions(dashboardFilters, category)}
                   />
                 ) : (
-                  <p className="empty">No expenses here. Choose another account or period.</p>
+                  <Empty title="No expenses here" text="Choose another account or period." />
                 )}
               </section>
             </div>

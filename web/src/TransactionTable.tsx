@@ -1,6 +1,6 @@
 import { Pagination, Select } from "@mantine/core";
 import { useDebouncedCallback } from "@mantine/hooks";
-import { IconCaretDownFilled, IconChevronDown } from "@tabler/icons-react";
+import { CaretDownIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import {
   fetchTransactions,
@@ -12,6 +12,7 @@ import {
   type TransactionPage,
 } from "./api";
 import { CategoryMenu } from "./CategoryMenu";
+import { Empty } from "./Empty";
 import { ErrorMessage } from "./ErrorMessage";
 import { formatDate, formatPaise } from "./format";
 import { RowSkeletons, SLOW_MS } from "./Skeletons";
@@ -148,9 +149,10 @@ export function TransactionTable({
               </tbody>
             </table>
             {isReady && data.total === 0 && (
-              <p className="empty">
-                No transactions found. Try another word, or choose another category, account or period.
-              </p>
+              <Empty
+                title="No transactions found"
+                text="Try another word, or choose another category, account or period."
+              />
             )}
           </div>
           {data && (
@@ -172,16 +174,17 @@ type SearchBoxProps = { text: string; isBlocked: boolean; onSearch: (search: str
 function SearchBox({ text, isBlocked, onSearch }: SearchBoxProps) {
   const search = useDebouncedCallback(onSearch, TYPING_PAUSE_MS);
   return (
-    <input
-      type="search"
-      className="search"
-      inert={isBlocked}
-      placeholder="Search description or shop"
-      aria-label="Search transactions"
-      maxLength={100}
-      defaultValue={text} // still there after a visit to the other screen
-      onChange={(e) => search(e.target.value.trim())}
-    />
+    <label className="search" inert={isBlocked}>
+      <MagnifyingGlassIcon size={16} aria-hidden />
+      <input
+        type="search"
+        placeholder="Search description or shop"
+        aria-label="Search transactions"
+        maxLength={100}
+        defaultValue={text} // still there after a visit to the other screen
+        onChange={(e) => search(e.target.value.trim())}
+      />
+    </label>
   );
 }
 
@@ -223,7 +226,7 @@ function Row({ row, categories, isBlocked, onCorrect }: RowProps) {
             aria-label={`Category of ${name}: ${row.category}`}
           >
             <span>{row.category}</span>
-            <IconChevronDown size={16} aria-hidden />
+            <CaretDownIcon size={16} aria-hidden />
           </button>
         </CategoryMenu>
         {row.isCorrected && (
@@ -258,7 +261,7 @@ function Pager({ total, list, isBlocked, onListChange }: PagerProps) {
           allowDeselect={false}
           withCheckIcon={false}
           variant="unstyled"
-          rightSection={<IconCaretDownFilled size={14} />}
+          rightSection={<CaretDownIcon size={14} weight="fill" />}
           rightSectionWidth={20}
           w={48}
           // The list opens on top of the number.

@@ -1,10 +1,10 @@
 import {
-  IconArrowDownLeft,
-  IconArrowUpRight,
-  IconScale,
-  IconTrendingUp,
-  type TablerIcon,
-} from "@tabler/icons-react";
+  ArrowDownLeftIcon,
+  ArrowUpRightIcon,
+  ScalesIcon,
+  TrendUpIcon,
+  type Icon as IconType,
+} from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
 import type { MonthTotals, Summary } from "./api";
 import { formatMonth, formatPaise } from "./format";
@@ -27,7 +27,7 @@ export function StatusCards({ summary, trendMonths }: Props) {
       <Card
         order={0}
         label="Income"
-        icon={IconArrowDownLeft}
+        icon={ArrowDownLeftIcon}
         paise={totals.incomePaise}
         note={transactions(counts.income)}
         values={trendMonths.map((m) => m.incomePaise)}
@@ -36,7 +36,7 @@ export function StatusCards({ summary, trendMonths }: Props) {
       <Card
         order={1}
         label="Expenses"
-        icon={IconArrowUpRight}
+        icon={ArrowUpRightIcon}
         paise={totals.expensePaise}
         note={transactions(counts.expense)}
         values={trendMonths.map((m) => m.expensePaise)}
@@ -45,7 +45,7 @@ export function StatusCards({ summary, trendMonths }: Props) {
       <Card
         order={2}
         label="Net"
-        icon={IconScale}
+        icon={ScalesIcon}
         paise={totals.incomePaise - totals.expensePaise}
         note="Income minus expenses"
         values={trendMonths.map((m) => m.incomePaise - m.expensePaise)}
@@ -54,7 +54,7 @@ export function StatusCards({ summary, trendMonths }: Props) {
       <Card
         order={3}
         label="Investments"
-        icon={IconTrendingUp}
+        icon={TrendUpIcon}
         paise={totals.investmentPaise}
         note={`${transactions(counts.investment)}, not in expenses`}
         values={trendMonths.map((m) => m.investmentPaise)}
@@ -67,7 +67,7 @@ export function StatusCards({ summary, trendMonths }: Props) {
 type CardProps = {
   order: number;
   label: string;
-  icon: TablerIcon;
+  icon: IconType;
   paise: number;
   note: string;
   values: number[]; // one for each month
@@ -106,7 +106,7 @@ function TrendLine({ values, dotAt }: { values: number[]; dotAt: number }) {
   const lowest = Math.min(0, ...values);
   const size = Math.max(...values, 0) - lowest || 1;
   const x = (i: number) => (i / (values.length - 1)) * WIDTH;
-  const y = (value: number) => HEIGHT - 2 - ((value - lowest) / size) * (HEIGHT - 4);
+  const y = (value: number) => HEIGHT - 2 - ((value - lowest) / size) * (HEIGHT - 6);
   const line = `M${values.map((value, i) => `${x(i).toFixed(1)} ${y(value).toFixed(1)}`).join("L")}`;
   const dotValue = values[dotAt];
   return (

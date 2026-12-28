@@ -1,4 +1,4 @@
-import { IconSparkles } from "@tabler/icons-react";
+import { SparkleIcon } from "@phosphor-icons/react";
 import type { Summary } from "./api";
 import { formatMonth, formatPaise } from "./format";
 
@@ -11,8 +11,9 @@ export function Insight({ months, categories, totals }: Omit<Summary, "counts">)
 
   return (
     <p className="insight">
-      <IconSparkles size={18} aria-hidden />
-      <span>
+      <SparkleIcon size={18} aria-hidden />
+      {/* The key fades the text in again when the facts change. */}
+      <span key={`${topMonth.month} ${topMonth.expensePaise} ${topCategory.category} ${share}`}>
         {months.length > 1 && (
           <>
             <b>{formatMonth(topMonth.month)}</b> was your biggest month for expenses, at{" "}

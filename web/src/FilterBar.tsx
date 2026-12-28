@@ -1,14 +1,15 @@
 import { Menu, Popover } from "@mantine/core";
 import { MonthPicker } from "@mantine/dates";
 import {
-  IconBuildingBank,
-  IconCalendarMonth,
-  IconChevronDown,
-  IconCreditCard,
-  IconTag,
-  IconWallet,
-  type TablerIcon,
-} from "@tabler/icons-react";
+  BankIcon,
+  CalendarBlankIcon,
+  CaretDownIcon,
+  CheckIcon,
+  CreditCardIcon,
+  TagIcon,
+  WalletIcon,
+  type Icon as IconType,
+} from "@phosphor-icons/react";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import type { Control, Filters } from "./api";
 import { CategoryMenu } from "./CategoryMenu";
@@ -43,9 +44,9 @@ export function FilterBar({ filters, months, isBlocked, onChange, children }: Pr
 }
 
 const ACCOUNTS = {
-  "": { name: "All accounts", icon: IconWallet },
-  bank: { name: "Bank", icon: IconBuildingBank },
-  card: { name: "Card", icon: IconCreditCard },
+  "": { name: "All accounts", icon: WalletIcon },
+  bank: { name: "Bank", icon: BankIcon },
+  card: { name: "Card", icon: CreditCardIcon },
 };
 
 type AccountFilterProps = {
@@ -56,7 +57,7 @@ type AccountFilterProps = {
 
 function AccountFilter({ account, isBlocked, onChange }: AccountFilterProps) {
   return (
-    <Menu position="bottom-start" width={230} shadow="lg">
+    <Menu position="bottom-start" width={224} checkIcon={<CheckIcon size={16} />}>
       <Menu.Target>
         <FilterButton
           label="Account"
@@ -75,9 +76,9 @@ function AccountFilter({ account, isBlocked, onChange }: AccountFilterProps) {
             <Menu.RadioItem
               key={value}
               value={value}
-              rightSection={<Icon size={16} color="var(--text-muted)" aria-hidden />}
               closeMenuOnClick
             >
+              <Icon size={16} aria-hidden />
               {name}
             </Menu.RadioItem>
           ))}
@@ -122,7 +123,6 @@ function PeriodFilter({ from, to, months, isBlocked, onChange }: PeriodFilterPro
       opened={isOpen}
       onChange={setOpen}
       position="bottom-start"
-      shadow="lg"
       trapFocus
       returnFocus
     >
@@ -130,7 +130,7 @@ function PeriodFilter({ from, to, months, isBlocked, onChange }: PeriodFilterPro
         <FilterButton
           label="Period"
           value={periodName(from, to)}
-          icon={IconCalendarMonth}
+          icon={CalendarBlankIcon}
           isApplied={from !== ""}
           inert={isBlocked}
           onClick={() => setOpen(!isOpen)}
@@ -176,7 +176,7 @@ export function CategoryFilter({ category, categories, isBlocked, onChange }: Ca
       <FilterButton
         label="Category"
         value={category || "All categories"}
-        icon={IconTag}
+        icon={TagIcon}
         isApplied={category !== ""}
         inert={isBlocked}
       />
@@ -193,7 +193,7 @@ function periodName(from: string, to: string): string {
 type FilterButtonProps = ComponentProps<"button"> & {
   label: string;
   value: string;
-  icon: TablerIcon;
+  icon: IconType;
   isApplied: boolean;
 };
 
@@ -202,9 +202,9 @@ function FilterButton({ label, value, icon: Icon, isApplied, ...rest }: FilterBu
   return (
     <button {...rest} type="button" className="pill" data-applied={isApplied || undefined}>
       <Icon size={16} aria-hidden />
-      <span>{label}:</span>
-      <span className="pill-value">{value}</span>
-      <IconChevronDown size={16} className="pill-arrow" aria-hidden />
+      <span className="pill-name">{label}:</span>
+      <span>{value}</span>
+      <CaretDownIcon size={16} className="pill-arrow" aria-hidden />
     </button>
   );
 }

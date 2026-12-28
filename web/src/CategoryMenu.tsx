@@ -1,4 +1,5 @@
 import { Menu } from "@mantine/core";
+import { CheckIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -11,7 +12,7 @@ type Props = {
 /** The list of categories, for the filter and for each table row. */
 export function CategoryMenu({ value, options, onChange, children }: Props) {
   return (
-    <Menu position="bottom-start" width={230} shadow="lg">
+    <Menu position="bottom-start" width={224} checkIcon={<CheckIcon size={16} />}>
       <Menu.Target>{children}</Menu.Target>
       <Menu.Dropdown className="category-list" ref={showChosen}>
         <Menu.RadioGroup value={value} onChange={(next) => next !== value && onChange(next)}>

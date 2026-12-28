@@ -19,6 +19,7 @@ const theme = createTheme({
   primaryColor: "violet",
   primaryShade: 8,
   defaultRadius: 12,
+  components: { Skeleton: { defaultProps: { radius: 8 } } },
   respectReducedMotion: true,
 });
 

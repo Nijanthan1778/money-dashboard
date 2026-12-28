@@ -1,4 +1,4 @@
-/* Colours, corners and timings follow the Nenu design. */
+/* Fonts, colours, sizes, corners and timings follow the Nenu design. */
 :root {
   --font: "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --page: #f7f5fa;
@@ -6,31 +6,29 @@
   --hover: #f4f2f7;
   --muted: #eeebf2;
   --line: #e5e1e9;
+  --line-strong: #d2cdd8;
   --text: #17131f;
   --text-soft: #4b4655;
   --text-muted: #6b6672;
   --violet: #4c1d95;
-  --violet-soft: #d9ccf3;
+  --violet-soft: #e4daf6;
   --violet-tint: #f3effb;
   --income: #a78bfa;
   --expense: var(--violet);
   --success: #3a7356;
-  --success-tint: #e7f1eb;
   --danger: #b91c1c;
-  --danger-tint: #fee2e2;
   --shadow-small: 0 1px 2px rgb(0 0 0 / 0.05);
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-medium: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-large: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
   --fast: 120ms;
   --base: 240ms;
   --slow: 480ms;
   --ease: cubic-bezier(0.3, 0, 0, 1);
+  --ease-fade: cubic-bezier(0.2, 0, 0, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   color: var(--text);
   background: var(--page);
-  font: 0.875rem/1.45 var(--font);
-  letter-spacing: 0.2px;
-  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -40,7 +38,10 @@
 body {
   color: inherit;
   background: var(--page);
-  font: inherit;
+  /* Not on ":root". A size there would change every "rem" in the app. */
+  font: 0.875rem/1.45 var(--font);
+  letter-spacing: 0.3px;
+  -webkit-font-smoothing: antialiased;
 }
 
 body,
@@ -90,7 +91,17 @@ header {
 }
 
 .title {
-  margin-right: auto;
+  flex: 1; /* long text wraps here, so the button stays on the right */
+}
+
+/* The months that the data covers. */
+.eyebrow {
+  min-height: 1.3em; /* keeps its place until the months are here */
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
 h1 {
@@ -105,9 +116,12 @@ h1 {
   margin-top: 6px;
   color: var(--text-soft);
   font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
 header > p {
+  color: var(--text-soft);
+  font-weight: 500;
   line-height: 36px; /* in line with the button */
 }
 
@@ -116,8 +130,10 @@ header > p {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  position: relative;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
+  overflow: hidden;
   color: #ffffff;
   background: var(--text);
   border: 1px solid transparent;
@@ -127,11 +143,15 @@ header > p {
   transition:
     background-color 150ms,
     color 150ms,
-    transform var(--fast);
+    transform var(--fast) var(--ease-fade);
+}
+
+.button:has(svg) {
+  padding: 0 12px;
 }
 
 .button:hover {
-  background: #39323f;
+  background: color-mix(in srgb, var(--text) 90%, transparent);
 }
 
 .button:active,
@@ -139,8 +159,20 @@ header > p {
   transform: scale(0.97);
 }
 
-.button:disabled {
-  cursor: wait;
+/* The circle that spreads from the spot the user pressed. See ripple.ts. */
+.button::after,
+.pill::after,
+.switch a::after {
+  content: "";
+  position: absolute;
+  left: var(--press-x);
+  top: var(--press-y);
+  width: 220%;
+  aspect-ratio: 1;
+  background: currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .button.light {
@@ -156,18 +188,19 @@ header > p {
 }
 
 .button.small {
+  gap: 6px;
   height: 32px;
   padding: 0 12px;
 }
 
 .spin {
-  animation: spin 1s linear infinite;
+  animation: spin 900ms linear infinite;
 }
 
 /* Cannot be used while new data is on its way. A quick answer comes before it turns pale. */
 [inert],
 .button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   transition: opacity 0s 0.3s;
 }
 
@@ -176,7 +209,7 @@ header > p {
 }
 
 .pager[inert] > * {
-  opacity: 0.55;
+  opacity: 0.5;
   transition: opacity 0s 0.3s;
 }
 
@@ -195,25 +228,26 @@ header > p {
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  height: 40px;
+  gap: 2px;
+  height: 36px;
   padding: 3px;
-  background: var(--muted);
-  border-radius: 15px;
+  background: var(--hover);
+  border-radius: 12px;
 }
 
 /* The white part that slides to the open screen. */
 .switch::before {
   content: "";
   position: absolute;
-  inset: 3px 50% 3px 3px;
+  inset: 3px calc(50% + 1px) 3px 3px;
   background: var(--surface);
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: var(--shadow-card);
   transition: transform var(--base) var(--spring);
 }
 
 .switch[data-current="transactions"]::before {
-  transform: translateX(100%);
+  transform: translateX(calc(100% + 2px));
 }
 
 .switch a {
@@ -222,9 +256,10 @@ header > p {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0 16px;
-  color: var(--text-muted);
-  border-radius: 12px;
+  padding: 0 14px;
+  overflow: hidden;
+  color: var(--text-soft);
+  border-radius: 10px;
   font-weight: 500;
   text-decoration: none;
   transition: color var(--fast);
@@ -246,10 +281,12 @@ header > p {
 .pill {
   display: inline-flex;
   align-items: center;
+  position: relative;
   gap: 6px;
-  height: 36px;
-  padding: 0 12px 0 14px;
-  color: var(--text-muted);
+  height: 32px;
+  padding: 0 14px;
+  overflow: hidden;
+  color: var(--text);
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -261,8 +298,8 @@ header > p {
     transform var(--fast);
 }
 
-.pill-value {
-  color: var(--text);
+.pill-name {
+  opacity: 0.7;
 }
 
 .pill:hover {
@@ -277,17 +314,14 @@ header > p {
 
 /* A filter in use is dark, so it is easy to see that some rows are left out. */
 .pill[data-applied] {
-  color: #cfc8d6;
+  color: #ffffff;
   background: var(--text);
   border-color: var(--text);
 }
 
+.pill[data-applied]:hover,
 .pill[data-applied]:focus-visible {
   background: #39323f;
-}
-
-.pill[data-applied] .pill-value {
-  color: #ffffff;
 }
 
 .pill-arrow {
@@ -300,10 +334,10 @@ header > p {
 
 .mantine-Menu-dropdown,
 .mantine-Popover-dropdown {
-  padding: 8px;
+  padding: 4px;
   border-color: var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow-large);
+  border-radius: 12px;
+  box-shadow: var(--shadow-medium);
 }
 
 .mantine-Popover-dropdown {
@@ -311,8 +345,34 @@ header > p {
 }
 
 .mantine-Menu-item {
-  padding: 8px 10px;
-  border-radius: 10px;
+  min-height: 32px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  line-height: 1.3;
+  letter-spacing: inherit;
+}
+
+.mantine-Menu-itemLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mantine-Menu-itemLabel svg {
+  color: var(--text-muted);
+}
+
+/* The check mark of the chosen row is on the right. */
+.mantine-Menu-itemIndicator {
+  order: 1;
+  margin: 0;
+}
+
+.mantine-Menu-item[data-hovered],
+.mantine-Menu-item:hover,
+.mantine-Menu-item:focus {
+  color: var(--violet);
+  background: var(--violet-tint);
 }
 
 /* The row under the keyboard is already marked, so the whole list needs no border. */
@@ -351,7 +411,9 @@ main {
 
 /* Cards come in one after another. */
 .rise {
-  animation: rise var(--slow) var(--ease) calc(var(--order, 0) * 60ms) backwards;
+  animation:
+    fade var(--slow) var(--ease-fade) calc(var(--order, 0) * 60ms) backwards,
+    rise var(--slow) var(--ease) calc(var(--order, 0) * 60ms) backwards;
 }
 
 .cards {
@@ -381,8 +443,8 @@ main {
 
 .stat-amount {
   position: relative;
-  margin: 12px 0 6px;
-  font-size: clamp(1.125rem, 11cqi, 1.75rem); /* fits the card, also with paise */
+  margin: 12px 0 4px;
+  font-size: clamp(1.125rem, 12cqi, 1.875rem); /* fits the card, also with paise */
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -527,8 +589,30 @@ h2 {
   font-weight: 500;
 }
 
+.month-chart .recharts-text {
+  font-size: 0.6875rem;
+}
+
+/* Each bar grows from its own start, a moment after the one before it. */
+.bar {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: grow-right var(--slow) var(--ease) calc(var(--order) * 25ms) backwards;
+  transition: opacity var(--fast);
+}
+
+.month-chart .bar {
+  transform-origin: bottom;
+  animation-name: grow-up;
+}
+
+.bar[data-pale] {
+  opacity: 0.35;
+}
+
 .bar-amount {
   pointer-events: none; /* a click on the amount reaches the click area behind it */
+  animation: fade var(--base) var(--slow) backwards; /* after the bar has grown */
 }
 
 /* Recharts gives the text the colour of its bar, which is too pale to read. */
@@ -567,10 +651,12 @@ h2 {
   display: grid;
   grid-template-columns: auto auto;
   gap: 4px 20px;
-  padding: 12px 14px;
+  padding: 16px;
   background: var(--surface);
-  border-radius: 16px;
-  box-shadow: var(--shadow-large), 0 0 0 1px var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-medium);
+  animation: fade 150ms;
 }
 
 .tooltip strong {
@@ -598,85 +684,135 @@ h2 {
 
 .insight svg {
   flex: none;
+  margin-top: 1px;
   color: var(--violet);
+}
+
+.insight span {
+  animation: fade var(--base);
 }
 
 .insight b {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .empty {
-  padding: 32px 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 48px 24px;
   color: var(--text-muted);
   text-align: center;
+  text-wrap: balance;
+}
+
+.empty strong {
+  color: var(--text);
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 /* ---------- Transactions ---------- */
 
 .search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 280px;
   max-width: 100%;
   height: 36px;
-  padding: 0 14px;
-  font: inherit;
-  color: inherit;
+  padding: 0 12px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   box-shadow: var(--shadow-small);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
 }
 
-.search::placeholder {
+.search:focus-within {
+  border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--violet-tint);
+}
+
+.search svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.search input::placeholder {
   color: var(--text-muted);
 }
 
 .table-scroll {
+  margin: 0 -24px; /* the lines run from one side of the card to the other */
   overflow-x: auto;
 }
 
 /* Only our table. The month picker is a table too. */
 .table-scroll table {
   width: 100%;
-  min-width: 760px;
+  min-width: 650px;
   border-spacing: 0;
 }
 
 .table-scroll th {
   z-index: 1;
-  padding: 10px 12px;
-  color: var(--text-muted);
-  background: var(--page);
-  font-size: 0.8125rem;
+  height: 40px;
+  padding: 0 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
   font-weight: 500;
+  line-height: 1.3;
   text-align: left;
   position: sticky;
   top: -1px; /* 0 can leave a half-pixel gap where the rows show through */
 }
 
-.table-scroll th:first-child {
-  border-radius: 12px 0 0 12px;
-}
-
-.table-scroll th:last-child {
-  border-radius: 0 12px 12px 0;
-}
-
 .table-scroll td {
-  padding: 10px 12px;
+  padding: 8px;
   border-bottom: 1px solid var(--line);
+  line-height: 1.4;
+}
+
+.table-scroll tr > :first-child {
+  padding-left: 24px;
+}
+
+.table-scroll tr > :last-child {
+  padding-right: 24px;
+}
+
+.table-scroll tr:last-child td {
+  border-bottom: 0;
 }
 
 .table-scroll tbody tr {
-  transition: background-color var(--fast);
+  transition: background-color 150ms;
 }
 
 .table-scroll tbody tr:hover {
-  background: var(--page);
+  background: color-mix(in srgb, var(--hover) 50%, transparent);
 }
 
 .description {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 td small {
@@ -691,10 +827,6 @@ td small {
 .amount,
 .category {
   white-space: nowrap;
-}
-
-.date {
-  color: var(--text-soft);
 }
 
 .table-scroll .amount {
@@ -712,12 +844,12 @@ td.amount.in {
 
 .chip {
   display: inline-block;
-  padding: 2px 10px;
-  color: var(--text-soft);
-  background: var(--muted);
+  padding: 2px 8px;
+  background: var(--hover);
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 500;
+  line-height: 16px;
 }
 
 .chip[data-account="card"] {
@@ -732,18 +864,21 @@ td.amount.in {
   gap: 6px;
   width: 170px;
   height: 36px;
-  padding: 0 10px 0 12px;
+  padding: 0 12px;
   color: inherit;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
+  box-shadow: var(--shadow-small);
   vertical-align: middle;
-  transition: border-color var(--fast);
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
 }
 
 .category-button:hover,
 .category-button[aria-expanded="true"] {
-  border-color: #d2cdd8;
+  border-color: var(--line-strong);
 }
 
 .category-button svg {
@@ -756,9 +891,9 @@ td.amount.in {
   rotate: 180deg;
 }
 
-.search:focus-visible,
 .category-button:focus-visible {
   border-color: var(--text);
+  box-shadow: 0 0 0 3px var(--violet-tint);
   outline: none;
 }
 
@@ -802,7 +937,8 @@ td.amount.in {
 }
 
 .pager button:not([data-active], :disabled):hover {
-  background: var(--hover);
+  color: var(--violet);
+  background: var(--violet-tint);
 }
 
 .page-size {
@@ -818,15 +954,20 @@ td.amount.in {
 }
 
 .page-size-list {
-  padding: 6px;
-  border: 0;
+  padding: 4px;
+  border-color: var(--line);
   border-radius: 12px;
-  box-shadow: var(--shadow-large), 0 0 0 1px var(--line);
+  box-shadow: var(--shadow-medium);
 }
 
 .page-size-option {
-  padding: 6px 10px;
+  padding: 6px 8px;
   border-radius: 8px;
+}
+
+.page-size-option:hover {
+  color: var(--violet);
+  background: var(--violet-tint);
 }
 
 .page-size-option[data-checked] {
@@ -887,11 +1028,17 @@ td.amount.in {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 12px;
   padding: 12px 16px;
   color: var(--danger);
-  background: var(--danger-tint);
-  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  line-height: 1.4;
+}
+
+.error svg {
+  flex: none;
 }
 
 .table-card .error {
@@ -906,7 +1053,7 @@ td.amount.in {
 
 /* A light that moves over the grey, instead of blinking. */
 .mantine-Skeleton-root::after {
-  background: linear-gradient(90deg, var(--hover) 0%, #e4e0ea 40%, var(--hover) 80%) 0 0 / 200% 100%;
+  background: linear-gradient(90deg, var(--hover) 0%, var(--muted) 40%, var(--hover) 80%) 0 0 / 200% 100%;
   animation: shimmer 1.2s linear infinite;
 }
 
@@ -914,7 +1061,7 @@ td.amount.in {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 162px; /* the height of a real card */
+  height: 170px; /* the height of a real card */
 }
 
 .month-skeleton {
@@ -936,7 +1083,6 @@ td.amount.in {
 
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(12px);
   }
 }
@@ -953,6 +1099,18 @@ td.amount.in {
   }
   to {
     clip-path: inset(-4px 0 -4px 0);
+  }
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow-right {
+  from {
+    transform: scaleX(0);
   }
 }
 
@@ -1008,7 +1166,7 @@ td.amount.in {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 720px) {
   .app {
     padding: 20px 16px 40px;
   }
@@ -1029,10 +1187,6 @@ td.amount.in {
     margin-left: auto;
   }
 
-  header > p:empty {
-    margin-right: -16px; /* no gap for a message that is not there */
-  }
-
   .switch {
     width: 100%;
   }
@@ -1051,6 +1205,10 @@ td.amount.in {
 
   .search {
     width: 100%;
+  }
+
+  .table-scroll {
+    margin: 0;
   }
 
   /* A row becomes a small block, so the category is reached without scrolling sideways. */
@@ -1076,7 +1234,13 @@ td.amount.in {
     border-bottom: 1px solid var(--line);
   }
 
-  .table-scroll td {
+  .table-scroll tr:last-child {
+    border: 0;
+  }
+
+  .table-scroll td,
+  .table-scroll tr > :first-child,
+  .table-scroll tr > :last-child {
     padding: 0;
     border: 0;
   }
@@ -1125,7 +1289,7 @@ td.amount.in {
 
 /* The transactions screen fits the window, and only the rows scroll. Small screens scroll as a
    whole page, because the parts that stay would leave too little room for the rows. */
-@media (min-width: 601px) and (min-height: 600px) {
+@media (min-width: 721px) and (min-height: 600px) {
   .app.transactions {
     display: flex;
     flex-direction: column;

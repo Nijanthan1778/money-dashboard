@@ -1,10 +1,10 @@
-import { IconLayoutDashboard, IconReceipt } from "@tabler/icons-react";
+import { ReceiptIcon, SquaresFourIcon } from "@phosphor-icons/react";
 
 export type Screen = "dashboard" | "transactions";
 
 const ITEMS = [
-  { screen: "dashboard", name: "Dashboard", icon: IconLayoutDashboard },
-  { screen: "transactions", name: "Transactions", icon: IconReceipt },
+  { screen: "dashboard", name: "Dashboard", icon: SquaresFourIcon },
+  { screen: "transactions", name: "Transactions", icon: ReceiptIcon },
 ] as const;
 
 /** Real links, so the browser's Back button, refresh and "open in new tab" all work. */

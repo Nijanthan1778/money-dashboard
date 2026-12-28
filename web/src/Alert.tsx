@@ -1,7 +1,7 @@
-import { IconCircleCheckFilled } from "@tabler/icons-react";
+import { CheckCircleIcon } from "@phosphor-icons/react";
 import { useEffect, type CSSProperties } from "react";
 
-const SHOW_MS = 3000;
+const SHOW_MS = 5000;
 
 type Props = { text: string; onClose: () => void };
 
@@ -14,7 +14,7 @@ export function Alert({ text, onClose }: Props) {
 
   return (
     <div className="alert" style={{ "--show": `${SHOW_MS}ms` } as CSSProperties}>
-      <IconCircleCheckFilled size={20} aria-hidden />
+      <CheckCircleIcon size={18} weight="fill" aria-hidden />
       <span>{text}</span>
     </div>
   );
