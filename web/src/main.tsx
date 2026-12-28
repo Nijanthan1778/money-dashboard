@@ -9,7 +9,7 @@ import "./styles.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MantineProvider forceColorScheme="light" theme={{ fontFamily: "system-ui, sans-serif" }}>
+    <MantineProvider forceColorScheme="light" theme={{ fontFamily: "system-ui, sans-serif", respectReducedMotion: true }}>
       <App />
     </MantineProvider>
   </StrictMode>,

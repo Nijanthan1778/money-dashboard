@@ -74,6 +74,22 @@ header button:disabled {
   cursor: wait;
 }
 
+/* Cannot be used while new data is on its way. A quick answer comes before it turns pale. */
+[inert],
+header button:disabled {
+  opacity: 0.55;
+  transition: opacity 0s 0.3s;
+}
+
+.pager[inert] {
+  opacity: 1; /* the rows must not show through */
+}
+
+.pager[inert] > * {
+  opacity: 0.55;
+  transition: opacity 0s 0.3s;
+}
+
 .app {
   display: grid;
   grid-template: auto 1fr / 68px minmax(0, 1fr);
@@ -146,6 +162,17 @@ nav a[aria-current] {
   border-color: #fcdcc0;
 }
 
+.filter.green {
+  color: #41690c;
+  background: #eff6e4;
+  border-color: #d5e6b9;
+}
+
+.category-list {
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+}
+
 /* Shown for keyboard users, in the colour of the filter. */
 .filter:focus-visible {
   border-color: currentColor;
@@ -177,7 +204,7 @@ main {
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -492,19 +519,126 @@ select:focus-visible {
 }
 
 .error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
   padding: 10px 12px;
   color: #a61b1b;
   background: #ffecec;
   border-radius: 4px;
 }
 
-@media (max-width: 900px) {
+.table-card .error {
+  margin-bottom: 12px;
+}
+
+.error button {
+  padding: 4px 12px;
+  color: inherit;
+  background: #ffffff;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+.card-skeleton {
+  display: grid;
+  align-content: space-between;
+  height: 87px; /* the height of a real card */
+}
+
+.month-skeleton {
+  display: flex;
+  align-items: end;
+  gap: 4%;
+}
+
+.category-skeleton {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 1000px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .charts {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 600px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  /* A row becomes a small block, so the category is reached without scrolling sideways. */
+  .table-scroll table,
+  .table-scroll tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .table-scroll thead,
+  .table-scroll td:empty {
+    display: none;
+  }
+
+  .table-scroll tr {
+    display: grid;
+    grid-template:
+      "description description description amount"
+      "date account category category" / auto auto 1fr auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .table-scroll td {
+    padding: 0;
+    border: 0;
+  }
+
+  .description {
+    grid-area: description;
+  }
+
+  .date {
+    grid-area: date;
+  }
+
+  .account {
+    grid-area: account;
+  }
+
+  .category {
+    grid-area: category;
+    justify-self: end;
+  }
+
+  .amount {
+    grid-area: amount;
+    align-self: start;
+  }
+
+  /* There are no "In" and "Out" headings here. */
+  .amount.in::before {
+    content: "+";
+  }
+
+  .pager button {
+    min-width: 28px;
+  }
+
   .app {
     grid-template: auto auto 1fr / minmax(0, 1fr);
   }

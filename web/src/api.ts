@@ -25,10 +25,17 @@ export type Transaction = {
 
 /** An empty category means all categories. */
 export type ListQuery = { category: string; search: string; page: number; pageSize: number };
+
+/** The parts of the page that ask for new data. Each row has its own category list. */
+export type Control = "account" | "period" | "category" | "search" | "paging" | `row-${number}`;
+
 export type TransactionPage = { rows: Transaction[]; total: number };
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, options);
+  // fetch only fails when there is no answer at all. The browser's own text is "Failed to fetch".
+  const res = await fetch(url, options).catch(() => {
+    throw new Error("The server does not answer. Check that the app is still running.");
+  });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error(body?.message ?? `The server answered with status ${res.status}`);
   return body as T;

@@ -3,15 +3,17 @@ import { useDebouncedCallback } from "@mantine/hooks";
 import { IconCaretDownFilled } from "@tabler/icons-react";
 import { useEffect, useRef, useState } from "react";
 import {
-  fetchCategories,
   fetchTransactions,
   saveCategory,
+  type Control,
   type Filters,
   type ListQuery,
   type Transaction,
   type TransactionPage,
 } from "./api";
+import { ErrorMessage } from "./ErrorMessage";
 import { formatDate, formatPaise } from "./format";
+import { RowSkeletons, SLOW_MS } from "./Skeletons";
 
 const TYPING_PAUSE_MS = 300;
 const PAGE_SIZES = ["10", "25", "50"];
@@ -20,36 +22,55 @@ type Props = {
   filters: Filters;
   list: ListQuery;
   version: number;
-  onListChange: (list: ListQuery) => void;
-  onCorrected: () => void;
+  categories: string[];
+  isBlocked: (control: Control) => boolean;
+  onUse: (control: Control) => void;
+  onListChange: (list: ListQuery, control: Control) => void;
+  onLoadingChange: (isLoading: boolean) => void;
+  onRefresh: () => void;
 };
 
-export function TransactionTable({ filters, list, version, onListChange, onCorrected }: Props) {
+export function TransactionTable({
+  filters,
+  list,
+  version,
+  categories,
+  isBlocked,
+  onUse,
+  onListChange,
+  onLoadingChange,
+  onRefresh,
+}: Props) {
   const [data, setData] = useState<TransactionPage | null>(null);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [error, setError] = useState("");
+  const [isSlow, setIsSlow] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const tableBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetchCategories()
-      .then((all) => setCategories(all.map((c) => c.name)))
-      .catch((e: Error) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
     let isLatest = true; // a slow answer to an older search must not replace a newer one
+    onLoadingChange(true);
+    const slow = setTimeout(() => setIsSlow(true), SLOW_MS);
     fetchTransactions(filters, list)
       .then((page) => {
         if (!isLatest) return;
         // Correcting the only row of the last page can leave that page empty.
         const lastPage = Math.max(1, Math.ceil(page.total / list.pageSize));
-        if (list.page > lastPage) return onListChange({ ...list, page: lastPage });
+        if (list.page > lastPage) return onListChange({ ...list, page: lastPage }, "paging");
         setData(page);
-        setError("");
+        setLoadError("");
+        setSaveError("");
       })
-      .catch((e: Error) => isLatest && setError(e.message));
+      .catch((e: Error) => isLatest && setLoadError(e.message))
+      .finally(() => {
+        clearTimeout(slow);
+        if (!isLatest) return;
+        setIsSlow(false);
+        onLoadingChange(false);
+      });
     return () => {
       isLatest = false;
+      clearTimeout(slow);
     };
   }, [filters, list, version]);
 
@@ -65,16 +86,21 @@ export function TransactionTable({ filters, list, version, onListChange, onCorre
   }
 
   async function correct(row: Transaction, category: string) {
-    setError("");
+    setSaveError("");
+    onUse(`row-${row.id}`);
+    onLoadingChange(true);
     showRow({ ...row, category }); // show the choice at once, before the server answers
     try {
       await saveCategory(row.id, category);
-      onCorrected();
+      onRefresh(); // loads the list again, so the page stays busy until that answer
     } catch (e) {
       showRow(row);
-      setError(`The category was not saved. ${(e as Error).message}`);
+      onLoadingChange(false);
+      setSaveError(`The category was not saved. ${(e as Error).message}`);
     }
   }
+
+  const isReady = data !== null && !isSlow;
 
   return (
     <section className="table-card">
@@ -83,26 +109,18 @@ export function TransactionTable({ filters, list, version, onListChange, onCorre
         <span className="note">
           <span className="dot" /> Category changed by you
         </span>
-        <select
-          aria-label="Show category"
-          value={list.category}
-          onChange={(e) => onListChange({ ...list, category: e.target.value, page: 1 })}
-        >
-          <option value="">All categories</option>
-          {categories.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-        <SearchBox text={list.search} onSearch={(search) => onListChange({ ...list, search, page: 1 })} />
+        <SearchBox
+          text={list.search}
+          isBlocked={isBlocked("search")}
+          onSearch={(search) => onListChange({ ...list, search, page: 1 }, "search")}
+        />
       </div>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {data && (
+      {saveError && <ErrorMessage text={saveError} />}
+      {loadError ? (
+        <ErrorMessage text={loadError} onRetry={onRefresh} />
+      ) : (
         <>
-          <div className="table-scroll" ref={tableBox}>
+          <div className="table-scroll" ref={tableBox} aria-busy={!isReady}>
             <table>
               <thead>
                 <tr>
@@ -115,28 +133,50 @@ export function TransactionTable({ filters, list, version, onListChange, onCorre
                 </tr>
               </thead>
               <tbody>
-                {data.rows.map((row) => (
-                  <Row key={row.id} row={row} categories={categories} onCorrect={correct} />
-                ))}
+                {isReady ? (
+                  data.rows.map((row) => (
+                    <Row
+                      key={row.id}
+                      row={row}
+                      categories={categories}
+                      isBlocked={isBlocked(`row-${row.id}`)}
+                      onCorrect={correct}
+                    />
+                  ))
+                ) : (
+                  <RowSkeletons count={list.pageSize} />
+                )}
               </tbody>
             </table>
+            {isReady && data.total === 0 && (
+              <p className="empty">
+                No transactions found. Try another word, or choose another category, account or period.
+              </p>
+            )}
           </div>
-          {data.total === 0 && <p className="empty">No transactions match your search and filters.</p>}
-          <Pager total={data.total} list={list} onListChange={onListChange} />
+          {data && (
+            <Pager
+              total={data.total}
+              list={list}
+              isBlocked={isBlocked("paging")}
+              onListChange={(next) => onListChange(next, "paging")}
+            />
+          )}
         </>
       )}
     </section>
   );
 }
 
-type SearchBoxProps = { text: string; onSearch: (search: string) => void };
+type SearchBoxProps = { text: string; isBlocked: boolean; onSearch: (search: string) => void };
 
-function SearchBox({ text, onSearch }: SearchBoxProps) {
+function SearchBox({ text, isBlocked, onSearch }: SearchBoxProps) {
   const search = useDebouncedCallback(onSearch, TYPING_PAUSE_MS);
   return (
     <input
       type="search"
       className="search"
+      inert={isBlocked}
       placeholder="Search description or shop"
       aria-label="Search transactions"
       maxLength={100}
@@ -149,10 +189,11 @@ function SearchBox({ text, onSearch }: SearchBoxProps) {
 type RowProps = {
   row: Transaction;
   categories: string[];
+  isBlocked: boolean;
   onCorrect: (row: Transaction, category: string) => void;
 };
 
-function Row({ row, categories, onCorrect }: RowProps) {
+function Row({ row, categories, isBlocked, onCorrect }: RowProps) {
   const amount = formatPaise(Math.abs(row.amountPaise));
   const name = row.merchant ?? row.description;
   // Card rows often have only the shop name, so do not show the same words twice.
@@ -160,19 +201,20 @@ function Row({ row, categories, onCorrect }: RowProps) {
   return (
     <tr>
       <td className="date">{formatDate(row.date)}</td>
-      <td>
+      <td className="description">
         {name}
         {hasMoreText && <small>{row.description}</small>}
         {row.repairNote && <small>Repaired: {row.repairNote}</small>}
       </td>
-      <td>{row.account === "bank" ? "Bank" : "Card"}</td>
+      <td className="account">{row.account === "bank" ? "Bank" : "Card"}</td>
       <td className="category">
         <select
           value={row.category}
+          inert={isBlocked}
           aria-label={`Category of ${name}`}
           onChange={(e) => onCorrect(row, e.target.value)}
         >
-          {categories.map((name) => (
+          {(categories.length > 0 ? categories : [row.category]).map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
@@ -180,20 +222,25 @@ function Row({ row, categories, onCorrect }: RowProps) {
           <span className="dot" role="img" aria-label="Changed by you" title="Changed by you" />
         )}
       </td>
-      <td className="amount">{row.amountPaise > 0 && amount}</td>
+      <td className="amount in">{row.amountPaise > 0 && amount}</td>
       <td className="amount">{row.amountPaise < 0 && amount}</td>
     </tr>
   );
 }
 
-type PagerProps = { total: number; list: ListQuery; onListChange: (list: ListQuery) => void };
+type PagerProps = {
+  total: number;
+  list: ListQuery;
+  isBlocked: boolean;
+  onListChange: (list: ListQuery) => void;
+};
 
-function Pager({ total, list, onListChange }: PagerProps) {
+function Pager({ total, list, isBlocked, onListChange }: PagerProps) {
   const { page, pageSize } = list;
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <div className="pager">
+    <div className="pager" inert={isBlocked}>
       <label className="page-size">
         Rows per page
         <Select
@@ -216,6 +263,7 @@ function Pager({ total, list, onListChange }: PagerProps) {
       </span>
       <Pagination
         size={32}
+        gap={4}
         radius={4}
         color="var(--blue)"
         value={page}
