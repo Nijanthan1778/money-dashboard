@@ -11,7 +11,7 @@ let app: ReturnType<typeof buildApp>;
 beforeAll(() => {
   const db = openDb(":memory:");
   importFiles(db, dataDir);
-  app = buildApp(db, dataDir);
+  app = buildApp(db, { data: dataDir, web: dataDir });
 });
 
 const get = (query: string) => app.inject(`/api/summary?${query}`);

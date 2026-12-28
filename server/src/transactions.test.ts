@@ -13,7 +13,7 @@ let app: ReturnType<typeof buildApp>;
 beforeAll(() => {
   db = openDb(":memory:");
   importFiles(db, dataDir);
-  app = buildApp(db, dataDir);
+  app = buildApp(db, { data: dataDir, web: dataDir });
 });
 
 const get = (query: Record<string, string>) =>

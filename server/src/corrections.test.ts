@@ -14,7 +14,7 @@ let florist: number; // a ₹447 payment that our rules put in "Other"
 beforeEach(() => {
   db = openDb(":memory:");
   importFiles(db, dataDir);
-  app = buildApp(db, dataDir);
+  app = buildApp(db, { data: dataDir, web: dataDir });
   florist = db
     .prepare("SELECT id FROM transactions WHERE source_id = '520100162'")
     .pluck()

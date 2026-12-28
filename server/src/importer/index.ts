@@ -8,6 +8,7 @@ import { parseCard } from "./card.ts";
 import type { SkippedRow } from "./types.ts";
 
 export type ImportSummary = {
+  finishedAt: string;
   inserted: number;
   repaired: number; // how many of the inserted rows had to be fixed
   duplicates: number;
@@ -52,7 +53,8 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
   );
 
   return db.transaction(() => {
-    const importId = startImport.run(new Date().toISOString()).lastInsertRowid;
+    const finishedAt = new Date().toISOString();
+    const importId = startImport.run(finishedAt).lastInsertRowid;
     const merchantName = createMerchantNamer(storedMerchants.all() as string[]);
     let inserted = 0;
     let repaired = 0;
@@ -86,6 +88,15 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
       refreshDerived.run({ source: t.source, sourceId: t.sourceId, merchant, category });
     }
     finishImport.run(inserted, duplicates + skipped.length, repaired, importId);
-    return { inserted, repaired, duplicates, skipped };
+    return { finishedAt, inserted, repaired, duplicates, skipped };
   })();
+}
+
+/** When the files were last loaded, or null if that never happened. */
+export function lastImport(db: Db): { finishedAt: string | null } {
+  const finishedAt = db
+    .prepare("SELECT finished_at FROM imports ORDER BY id DESC LIMIT 1")
+    .pluck()
+    .get() as string | undefined;
+  return { finishedAt: finishedAt ?? null };
 }

@@ -4,6 +4,7 @@ import { CATEGORIES, type CategoryName } from "./categories.ts";
 import { correctCategory } from "./corrections.ts";
 import type { Db } from "./db.ts";
 import { filterSchema, type Filters } from "./filters.ts";
+import { importFiles, lastImport } from "./importer/index.ts";
 import { getSummary } from "./summary.ts";
 import { listSchema, listTransactions, type ListQuery } from "./transactions.ts";
 
@@ -20,7 +21,7 @@ const correctCategorySchema = {
   },
 };
 
-export function buildApp(db: Db, webDir: string) {
+export function buildApp(db: Db, dirs: { data: string; web: string }) {
   const app = Fastify();
 
   app.get<{ Querystring: Filters }>(
@@ -37,6 +38,19 @@ export function buildApp(db: Db, webDir: string) {
 
   app.get("/api/categories", () => CATEGORIES);
 
+  app.get("/api/imports/latest", () => lastImport(db));
+
+  app.post("/api/imports", (_request, reply) => {
+    try {
+      return importFiles(db, dirs.data);
+    } catch (error) {
+      console.error("Could not load the files:", error);
+      return reply
+        .code(500)
+        .send({ message: "The files could not be loaded. Your data has not changed." });
+    }
+  });
+
   app.patch<{ Params: { id: number }; Body: { category: CategoryName } }>(
     "/api/transactions/:id/category",
     { schema: correctCategorySchema },
@@ -46,6 +60,6 @@ export function buildApp(db: Db, webDir: string) {
     },
   );
 
-  app.register(fastifyStatic, { root: webDir });
+  app.register(fastifyStatic, { root: dirs.web });
   return app;
 }
