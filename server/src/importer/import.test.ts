@@ -60,6 +60,25 @@ describe("importing the real files", () => {
     ]);
   });
 
+  it("gives each shop one name across both files", () => {
+    importFiles(db, dataDir);
+    const names = db
+      .prepare("SELECT DISTINCT merchant FROM transactions WHERE merchant IS NOT NULL")
+      .pluck()
+      .all() as string[];
+    const spellings = names.map((name) => name.toUpperCase().replaceAll(" ", ""));
+    expect(new Set(spellings).size).toBe(names.length);
+    expect(names.filter((name) => /fresh/i.test(name))).toEqual(["Fresh Mart"]);
+  });
+
+  it("adds names to rows that were stored before the rules existed", () => {
+    importFiles(db, dataDir);
+    const before = allRows();
+    db.prepare("UPDATE transactions SET merchant = NULL").run();
+    importFiles(db, dataDir);
+    expect(allRows()).toEqual(before);
+  });
+
   it("changes nothing when the files are loaded a second time", () => {
     importFiles(db, dataDir);
     const before = allRows();

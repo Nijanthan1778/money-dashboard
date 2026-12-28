@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Db } from "../db.ts";
+import { createMerchantNamer } from "../merchants.ts";
 import { parseBank } from "./bank.ts";
 import { parseCard } from "./card.ts";
 import type { SkippedRow } from "./types.ts";
@@ -25,20 +26,32 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
   // Only a repeated (source, source_id) is ignored. Any other problem still fails loudly.
   const insert = db.prepare(
     `INSERT INTO transactions
-       (source, source_id, date, description, amount_paise, auto_category, repair_note, import_id)
-     VALUES (@source, @sourceId, @date, @description, @amountPaise, 'Other', @repairNote, @importId)
+       (source, source_id, date, description, merchant, amount_paise, auto_category, repair_note, import_id)
+     VALUES (@source, @sourceId, @date, @description, @merchant, @amountPaise, 'Other', @repairNote, @importId)
      ON CONFLICT (source, source_id) DO NOTHING`,
   );
   const findStored = db.prepare(
     `SELECT date, description, amount_paise AS amountPaise
      FROM transactions WHERE source = ? AND source_id = ?`,
   );
+  // The merchant comes from our own rules, so a better rule must reach stored rows too.
+  const refreshMerchant = db.prepare(
+    `UPDATE transactions SET merchant = @merchant
+     WHERE source = @source AND source_id = @sourceId AND merchant IS NOT @merchant`,
+  );
+  const storedMerchants = db
+    .prepare(
+      `SELECT merchant FROM transactions WHERE merchant IS NOT NULL
+       GROUP BY merchant ORDER BY MIN(id)`,
+    )
+    .pluck();
   const finishImport = db.prepare(
     "UPDATE imports SET inserted = ?, skipped = ?, repaired = ? WHERE id = ?",
   );
 
   return db.transaction(() => {
     const importId = startImport.run(new Date().toISOString()).lastInsertRowid;
+    const merchantName = createMerchantNamer(storedMerchants.all() as string[]);
     let inserted = 0;
     let repaired = 0;
     let duplicates = 0;
@@ -50,7 +63,8 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
         notStored("it has no ID");
         continue;
       }
-      const { changes } = insert.run({ ...t, importId });
+      const merchant = merchantName(t.source, t.description);
+      const { changes } = insert.run({ ...t, merchant, importId });
       inserted += changes;
       if (t.repairNote) repaired += changes;
       if (changes === 1) continue;
@@ -61,8 +75,12 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
         stored.date === t.date &&
         stored.description === t.description &&
         stored.amountPaise === t.amountPaise;
-      if (isDuplicate) duplicates++;
-      else notStored(`ID ${t.sourceId} already belongs to a different transaction`);
+      if (!isDuplicate) {
+        notStored(`ID ${t.sourceId} already belongs to a different transaction`);
+        continue;
+      }
+      duplicates++;
+      refreshMerchant.run({ source: t.source, sourceId: t.sourceId, merchant });
     }
     finishImport.run(inserted, duplicates + skipped.length, repaired, importId);
     return { inserted, repaired, duplicates, skipped };
