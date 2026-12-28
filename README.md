@@ -12,3 +12,11 @@ npm start
 
 Then open http://localhost:3000. The command installs packages, builds the web
 app, loads both files from `data/` and starts the server.
+
+## Test
+
+```bash
+npm test
+```
+
+Run `npm start` or `npm install` once before the tests.

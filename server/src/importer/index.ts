@@ -5,7 +5,12 @@ import { parseBank } from "./bank.ts";
 import { parseCard } from "./card.ts";
 import type { SkippedRow } from "./types.ts";
 
-export type ImportSummary = { inserted: number; duplicates: number; skipped: SkippedRow[] };
+export type ImportSummary = {
+  inserted: number;
+  repaired: number; // how many of the inserted rows had to be fixed
+  duplicates: number;
+  skipped: SkippedRow[];
+};
 
 /** Loads both files. Everything happens in one transaction: all of it, or none. */
 export function importFiles(db: Db, dataDir: string): ImportSummary {
@@ -20,18 +25,25 @@ export function importFiles(db: Db, dataDir: string): ImportSummary {
   // Only a repeated (source, source_id) is ignored. Any other problem still fails loudly.
   const insert = db.prepare(
     `INSERT INTO transactions
-       (source, source_id, date, description, amount_paise, auto_category, import_id)
-     VALUES (@source, @sourceId, @date, @description, @amountPaise, 'Other', @importId)
+       (source, source_id, date, description, amount_paise, auto_category, repair_note, import_id)
+     VALUES (@source, @sourceId, @date, @description, @amountPaise, 'Other', @repairNote, @importId)
      ON CONFLICT (source, source_id) DO NOTHING`,
   );
-  const finishImport = db.prepare("UPDATE imports SET inserted = ?, skipped = ? WHERE id = ?");
+  const finishImport = db.prepare(
+    "UPDATE imports SET inserted = ?, skipped = ?, repaired = ? WHERE id = ?",
+  );
 
   return db.transaction(() => {
     const importId = startImport.run(new Date().toISOString()).lastInsertRowid;
     let inserted = 0;
-    for (const t of transactions) inserted += insert.run({ ...t, importId }).changes;
+    let repaired = 0;
+    for (const t of transactions) {
+      const { changes } = insert.run({ ...t, importId });
+      inserted += changes;
+      if (t.repairNote) repaired += changes;
+    }
     const duplicates = transactions.length - inserted;
-    finishImport.run(inserted, duplicates + skipped.length, importId);
-    return { inserted, duplicates, skipped };
+    finishImport.run(inserted, duplicates + skipped.length, repaired, importId);
+    return { inserted, repaired, duplicates, skipped };
   })();
 }

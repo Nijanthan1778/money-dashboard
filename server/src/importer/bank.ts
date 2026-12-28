@@ -22,9 +22,21 @@ export function toIsoDate(text: string): string | null {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : null;
 }
 
+/** The signed amount written on the row, or null if it is missing or unreadable. */
+function writtenAmount(row: BankRow): number | null {
+  // Exactly one of the two columns is filled in on a clean row.
+  if (row.Debit !== "" && row.Credit !== "") return null;
+  if (row.Debit !== "") {
+    const debit = rupeesToPaise(row.Debit);
+    return debit === null ? null : -debit;
+  }
+  return rupeesToPaise(row.Credit);
+}
+
 export function parseBank(csv: string): ParseResult {
   const rows = parse(csv, { columns: true, bom: true, skip_empty_lines: true }) as BankRow[];
   const result: ParseResult = { transactions: [], skipped: [] };
+  let previousBalance: number | null = null;
 
   rows.forEach((row, index) => {
     const skip = (reason: string) =>
@@ -32,14 +44,26 @@ export function parseBank(csv: string): ParseResult {
 
     if (row.Description === "TOTAL") return skip("TOTAL row, not a transaction");
 
-    const date = toIsoDate(row["Txn Date"]);
-    if (!date) return skip(`invalid date "${row["Txn Date"]}"`);
+    const balance = rupeesToPaise(row.Balance);
+    const balanceBefore = previousBalance;
+    previousBalance = balance;
+    const repairs: string[] = [];
 
-    // Exactly one of the two columns is filled in on a clean row.
-    const isDebit = row.Debit !== "";
-    const amount = rupeesToPaise(isDebit ? row.Debit : row.Credit);
-    if (amount === null || (isDebit && row.Credit !== "")) {
-      return skip(`unreadable amount: debit "${row.Debit}", credit "${row.Credit}"`);
+    let date = toIsoDate(row["Txn Date"]);
+    if (!date) {
+      date = toIsoDate(row["Value Date"]);
+      if (!date) return skip(`invalid dates "${row["Txn Date"]}" and "${row["Value Date"]}"`);
+      repairs.push(`Date "${row["Txn Date"]}" does not exist, used the value date`);
+    }
+
+    let amountPaise = writtenAmount(row);
+    if (amountPaise === null) {
+      // The file is oldest first, so the change in balance is the amount.
+      if (balance === null || balanceBefore === null) {
+        return skip(`unreadable amount: debit "${row.Debit}", credit "${row.Credit}"`);
+      }
+      amountPaise = balance - balanceBefore;
+      repairs.push(`Amount "${row.Debit || row.Credit}" is unreadable, worked out from the balance`);
     }
 
     result.transactions.push({
@@ -47,7 +71,8 @@ export function parseBank(csv: string): ParseResult {
       sourceId: row["Ref No"],
       date,
       description: row.Description,
-      amountPaise: isDebit ? -amount : amount,
+      amountPaise,
+      repairNote: repairs.join("; ") || null,
     });
   });
 
