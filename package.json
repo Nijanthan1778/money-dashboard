@@ -1,0 +1,13 @@
+{
+  "name": "money-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "workspaces": ["server", "web"],
+  "scripts": {
+    "prestart": "npm install --no-audit --no-fund && npm run build",
+    "start": "npm run start --workspace server",
+    "build": "npm run build --workspace web",
+    "typecheck": "npm run typecheck --workspaces"
+  }
+}
