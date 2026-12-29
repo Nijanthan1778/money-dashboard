@@ -17,6 +17,7 @@ I reviewed each change, asked about the parts I did not understand and made ever
 
 - **Small commits instead of big phases**, so I can review and explain each one.
 - **Undoing a correction must not delete it.** The AI used `DELETE`. I suggested an `is_active` column, so the row stays.
+- **Categories in their own table.** I asked if the categories are stored in a separate master table, and later I suggested to link them with an id. The AI explained that the name is enough for a small, fixed list, so I kept the name. If users could rename categories, I would use an id.
 - **Same reference number with other details:** the AI said this assignment does not need a fix, because it never happens in these files. First I agreed. Then I had it fixed anyway, because a payment must not disappear without a message.
 - **Bar charts.** I tried wave charts and went back to bars.
 - **Filters:** each screen has its own. Filters set by a click in a chart are cleared when I leave the screen, but filters I chose myself stay.
