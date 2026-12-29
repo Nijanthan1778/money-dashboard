@@ -10,15 +10,15 @@ flowchart LR
   B[credit-card.json] --> C
   subgraph Backend
     C[Import: read, repair, name, categorise] --> D[(SQLite)]
-    D --> E[API]
+    D <--> E[API]
   end
   E <--> F[React dashboard]
 ```
 
 - **Import** turns both files into one shape, gives each shop one name, picks a category and stores everything in one database transaction. It runs at every start and when the user clicks Reload.
 - **SQLite** keeps the transactions and, in a separate table, the categories the user changed.
-- **API** (Fastify) calculates the totals with SQL. The browser only subtracts expenses from income to show Net.
-- **Dashboard** (React) only shows what the API sends. It never reads the files.
+- **API** (Fastify) calculates all totals with SQL, and saves the categories the user changes. The money rules are only in the backend.
+- **Dashboard** (React) shows what the API sends and never reads the files. It only works out small things from the totals, like Net and the share of the biggest category.
 
 Money is a whole number of paise everywhere, so no amount is rounded.
 
@@ -47,7 +47,7 @@ The result is 804 transactions. Two were repaired, and each says so in the list.
 
 **4. The category decides how money counts, not only plus or minus.** Each category is income, expense, transfer or investment. Transfers are in no total. A refund makes its category smaller and is not income. I rejected counting all money in as income, because own transfers, refunds and card payments would make both totals too high.
 
-**5. Fixed rules for categories, not AI.** The order is: words in the bank text, then the shop, then the card label, then "Other". I can explain every result, it is the same each time, and it needs no outside service. The price is that I wrote the list of shops by hand.
+**5. Fixed rules for categories, not AI.** The order is: words in the bank text, then the shop, then the card label, then "Other". I can explain every result, it is the same each time, and it needs no outside service. The price is that the list of shops is fixed in the code, so a new shop must be added by hand.
 
 ## 4. What is weak, and what I would change first
 
@@ -56,7 +56,7 @@ The result is 804 transactions. Two were repaired, and each says so in the list.
 - **Skipped rows are only shown in the terminal at the start.** Reload does not show them on the page.
 - **Rows are never removed.** If a transaction disappears from the file, it stays in the database.
 - **Loading blocks the server**, and the search reads every row. Both are fine for 800 rows, not for millions.
-- **No automatic tests for the frontend.** I checked it by hand in the browser.
+- **No automatic tests for the frontend.** The screens were checked in the browser, by me and by the AI, but nothing repeats these checks after a change.
 
 **With many users I would first add login and an owner for every row, and move to PostgreSQL.** Without that, people would see each other's money. After that, I would load files in the background.
 
@@ -66,4 +66,5 @@ The result is 804 transactions. Two were repaired, and each says so in the list.
 - Cash withdrawals and wallet top-ups are expenses, because the files do not show what the money bought.
 - Money from friends pays back shared costs, so it lowers "Friends & family". That is why October 2026 shows −₹50.
 - An amount that cannot be read or worked out is reported, never guessed.
+- The small line in each status card has one point for each month, and its period is written under it, so the user understands it. For one chosen month it shows the whole year, with a dot on that month.
 - The look follows the design file you sent, without its travel features.

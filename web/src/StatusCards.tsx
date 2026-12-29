@@ -7,7 +7,7 @@ import {
 } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
 import type { MonthTotals, Summary } from "./api";
-import { formatMonth, formatPaise } from "./format";
+import { formatMonth, formatMonthShort, formatPaise } from "./format";
 import { useCountUp } from "./useCountUp";
 
 const transactions = (count: number) => `${count} ${count === 1 ? "transaction" : "transactions"}`;
@@ -20,7 +20,11 @@ export function StatusCards({ summary, trendMonths }: Props) {
   const [first] = months;
   const dotMonth = first && months.length < trendMonths.length ? first.month : "";
   const dotAt = trendMonths.findIndex((m) => m.month === dotMonth);
-  const trend = { dotAt, dotName: dotMonth && formatMonth(dotMonth) };
+  const trend = {
+    dotAt,
+    dotName: dotMonth && formatMonth(dotMonth),
+    monthNames: trendMonths.map((m) => formatMonthShort(m.month)),
+  };
 
   return (
     <dl className="cards">
@@ -73,9 +77,11 @@ type CardProps = {
   values: number[]; // one for each month
   dotAt: number; // -1 when there is no dot
   dotName: string;
+  monthNames: string[];
 };
 
-function Card({ order, label, icon: Icon, paise, note, values, dotAt, dotName }: CardProps) {
+function Card(props: CardProps) {
+  const { order, label, icon: Icon, paise, note, values, dotAt, dotName, monthNames } = props;
   const shown = useCountUp(paise);
   return (
     <div className="card stat rise" style={{ "--order": order } as CSSProperties}>
@@ -93,6 +99,14 @@ function Card({ order, label, icon: Icon, paise, note, values, dotAt, dotName }:
       <dd className="trend" aria-hidden>
         <TrendLine values={values} dotAt={dotAt} />
       </dd>
+      {/* Says what the line shows: one point for each month, from the first to the last. */}
+      {monthNames.length > 1 && (
+        <dd className="trend-months" aria-hidden>
+          <span>{monthNames[0]}</span>
+          <span className="trend-unit">by month</span>
+          <span>{monthNames.at(-1)}</span>
+        </dd>
+      )}
     </div>
   );
 }

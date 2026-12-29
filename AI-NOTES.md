@@ -5,7 +5,7 @@
 - **Claude Code** (desktop app, model Claude Opus 5.6). It wrote most of the code, the tests and the first drafts of the documents, step by step, from my instructions. The plugins and skills I used with it are listed below.
 - **ChatGPT and a second Claude Code session**: a second opinion on the plan, and two code reviews. I gave their findings to the main session and asked which ones were worth fixing.
 
-I reviewed each change, asked about the parts I did not understand, checked it in the browser and made every commit myself.
+I reviewed each change, asked about the parts I did not understand and made every commit myself. Claude Code also tested the screens in its built-in browser, and I checked them again myself.
 
 ## What I decided before asking
 
@@ -21,15 +21,18 @@ I reviewed each change, asked about the parts I did not understand, checked it i
 - **Bar charts.** I tried wave charts and went back to bars.
 - **Filters:** each screen has its own. Filters set by a click in a chart are cleared when I leave the screen, but filters I chose myself stay.
 - **One month chosen:** the small line in the cards shows the whole year, with a dot on that month.
+- **The status cards show their period.** I noticed that a user cannot know what the small lines stand for, so I suggested to explain it in the card. Now the first and the last month are written under each line.
 
 ## Plugins I used
 
-I decided where a plugin was needed. The main place was the design, because I did not want a screen that looks AI-made. I described this need, the AI named `frontend-design` for it, and I told the AI to use it before writing any code.
+I decided where a plugin was needed. The main place was the design, because I did not want a screen that looks AI-made. I described this need, and the AI recommended `frontend-design`.
+
+I used it only at the start. It gave two design ideas, and I rejected both. Later I got the HTML design file as a reference, and from then on the screens follow that file: its font, colours, spacing and animations.
 
 | Plugin or skill | Used for |
 |---|---|
-| `frontend-design` (plugin from Anthropic) | Design rules for the screens. The final look follows the design file I was sent |
-| `dataviz` (built into Claude Code) | The charts |
+| `frontend-design` (plugin from Anthropic) | The first two design ideas. The final screens do not use them |
+| `dataviz` (built into Claude Code) | The first version of the charts |
 | `init` (built into Claude Code) | Writing `CLAUDE.md`, so the rules from our chat are also in the project |
 
 **Not used:**
