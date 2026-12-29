@@ -2,7 +2,7 @@
 
 A small full-stack app that turns a bank account export and a credit card export into one dashboard: income and expenses per month, expenses by category, and a searchable list of transactions. All data is made up.
 
-<!-- Video: add the link here, for example: [Watch the demo (5 minutes)](https://...) -->
+[Watch the demo (4 minutes)](https://youtu.be/sdwVnb1a4ws)
 
 ## Start
 
